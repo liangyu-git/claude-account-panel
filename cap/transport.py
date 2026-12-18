@@ -8,6 +8,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 import re
 import socket
+from socketserver import TCPServer
 import threading
 import time
 from urllib.parse import urlsplit
@@ -81,6 +82,13 @@ class BoundedServer(HTTPServer):
         self.clients, self.outgoing = set(), set()
         self.stopped = False
         super().__init__(address, Handler)
+
+    def server_bind(self):
+        # HTTPServer normally resolves a reverse hostname here. A fixed loopback
+        # listener needs no DNS, and should start even when a resolver is slow.
+        TCPServer.server_bind(self)
+        self.server_name = self.server_address[0]
+        self.server_port = self.server_address[1]
 
     def process_request(self, request, address):
         if not self.capacity.acquire(False):

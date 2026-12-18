@@ -101,3 +101,8 @@ the retired `macos-14` runner configuration. CI and draft-release builds were mo
 to a supported macOS 15 host while retaining the app's macOS 14 deployment target.
 CI artifacts use a ZIP inside the artifact to preserve the app bundle and executable
 permissions when downloaded.
+
+A remote cold-start check subsequently timed out. The loopback listener was
+changed to bind without HTTPServer's unnecessary reverse-hostname lookup, and a
+regression check forbids DNS resolution during local listener construction. The
+isolated-process readiness budget also accommodates slower hosted filesystems.

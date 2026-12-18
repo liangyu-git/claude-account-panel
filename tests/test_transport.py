@@ -7,6 +7,7 @@ import socket
 import threading
 import time
 import unittest
+from unittest.mock import patch
 
 from cap.transport import BoundedServer, MAX_DECODED, RequestError, decode_body
 from tests.test_runtime import RuntimeFixture
@@ -78,6 +79,10 @@ class TransportTests(RuntimeFixture):
         data=response.read(); status=response.status; client.close(); return status,data
 
     def test_control_rejects_host_origin_and_wrong_capabilities(self):
+        with patch("socket.getfqdn",side_effect=AssertionError("Loopback startup must not resolve a hostname")):
+            local=BoundedServer(("127.0.0.1",0),self.runtime,"control",capacity=1)
+            self.assertGreater(local.server_port,0)
+            local.server_close()
         for headers in ({"Host":"evil.example"},{"Origin":"http://evil.example"},{"Authorization":"Bearer "+self.runtime.config["relayToken"]},{"Sec-Fetch-Site":"same-origin"}):
             self.assertEqual(self.control_request(headers=headers)[0],403)
         self.assertEqual(self.control_request()[0],200)

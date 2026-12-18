@@ -19,13 +19,13 @@ class ServiceProcessTests(unittest.TestCase):
             arguments=[sys.executable,str(Path(__file__).resolve().parents[1]/"backend.py"),"--data-dir",d,"--claude-path","/usr/bin/false"]
             process=subprocess.Popen(arguments,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
             try:
-                deadline=time.monotonic()+8
+                deadline=time.monotonic()+20
                 state=None
                 while time.monotonic()<deadline:
                     if process.poll() is not None: self.fail("The isolated service exited before readiness.")
                     try: state=request(directory=root); break
                     except (OSError,ValueError):time.sleep(.05)
-                self.assertIsNotNone(state)
+                self.assertIsNotNone(state,"The isolated service did not become ready; connection file present="+str((root/"connection.json").exists()))
                 self.assertEqual(state["accounts"],[])
                 self.assertFalse(state["routingEnabled"])
                 duplicate=subprocess.run(arguments,capture_output=True,timeout=5)
