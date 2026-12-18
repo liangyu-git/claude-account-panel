@@ -1,0 +1,16 @@
+build/
+.build/
+dist/
+output/
+__pycache__/
+*.py[cod]
+*.dSYM/
+.DS_Store
+.env
+.env.*
+*.log
+config.json
+connection.json
+.credentials.json
+runtime-state.json
+route-backups.json
