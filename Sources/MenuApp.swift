@@ -32,11 +32,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         anchorWindow.isOpaque = false; anchorWindow.backgroundColor = .clear; anchorWindow.hasShadow = false
         anchorWindow.ignoresMouseEvents = true; anchorWindow.isMovable = false
         anchorWindow.contentView = NSView(frame: NSRect(x: 0, y: 0, width: 2, height: 1))
-        let hosting = NSHostingController(rootView: PanelView(store: store, onClose: { [weak self] in self?.popover.performClose(nil) }).environmentObject(layout))
-        hosting.sizingOptions = []
+        let hosting = PopoverContentController(rootView: PanelView(store: store, onClose: { [weak self] in self?.popover.performClose(nil) }).environmentObject(layout))
         popover.hasFullSizeContent = true
         popover.contentViewController = hosting
         popover.behavior = .transient; popover.delegate = self
+        if store.demo && demoArgument("--capture-popover") != nil { popover.behavior = .applicationDefined; popover.animates = false }
         observers.append(NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in self?.popover.close() })
         observers.append(NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { [weak self] _ in self?.popover.close() })
         store.onChange = { [weak self] in self?.update() }
@@ -82,6 +82,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         store.refresh()
     }
     func popoverShouldDetach(_ popover: NSPopover) -> Bool { false }
+    func popoverDidShow(_ notification: Notification) {
+        guard store.demo, let path = demoArgument("--capture-popover"), let window = popover.contentViewController?.view.window else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            capturePopoverDiagnostics(window, to: path + ".json")
+            guard let view = window.contentView, let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { NSApp.terminate(nil); return }
+            view.cacheDisplay(in: view.bounds, to: bitmap)
+            if let bytes = bitmap.representation(using: .png, properties: [:]) { try? bytes.write(to: URL(fileURLWithPath: path)) }
+            print("Rendered owned native popover content, including its full background surface")
+            NSApp.terminate(nil)
+        }
+    }
     func popoverDidClose(_ notification: Notification) { if !popover.isShown { anchorWindow.orderOut(nil) } }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool { show(followMouse: false); return true }
 

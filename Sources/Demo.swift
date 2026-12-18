@@ -2,6 +2,21 @@ import AppKit
 import SwiftUI
 import ScreenCaptureKit
 
+func capturePopoverDiagnostics(_ window: NSWindow, to path: String) {
+    func rect(_ value: NSRect) -> [Double] { [value.minX, value.minY, value.width, value.height] }
+    func tree(_ view: NSView) -> [String: Any] {
+        let safe = view.safeAreaInsets
+        var data: [String: Any] = ["class": String(describing: type(of: view)), "frame": rect(view.frame), "bounds": rect(view.bounds),
+                                  "safeArea": [safe.top, safe.left, safe.bottom, safe.right], "hidden": view.isHidden,
+                                  "opaque": view.isOpaque, "children": view.subviews.map(tree)]
+        if let effect = view as? NSVisualEffectView { data["material"] = effect.material.rawValue; data["blendingMode"] = effect.blendingMode.rawValue }
+        return data
+    }
+    let value: [String: Any] = ["windowFrame": rect(window.frame), "contentLayoutRect": rect(window.contentLayoutRect),
+                              "content": window.contentView.map(tree) ?? [:]]
+    if let bytes = try? JSONSerialization.data(withJSONObject: value, options: [.prettyPrinted, .sortedKeys]) { try? bytes.write(to: URL(fileURLWithPath: path)) }
+}
+
 @available(macOS 14.4, *)
 func captureDemoWindow(_ window: NSWindow, to path: String, scale: Double) {
     // The current-process API exposes only surfaces capturable without TCC consent.

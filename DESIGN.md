@@ -16,6 +16,11 @@ uses a clearly visible orange surface, orange outline, and a high-contrast activ
 badge by default. Other accounts remain neutral. Appearance preferences may
 choose accent-colored or neutral highlighting, but orange is the starting point.
 
+An opaque AppKit container owns the full popover background, including its safe
+area, and resizes the hosted SwiftUI view with it. Native clipping alone defines
+the arrow and corners. SwiftUI content-size changes must never expose a strip of
+the system material above the header.
+
 The first screen has one main subject: the active route. Its main action switches
 between automatic rules and an explicit account. Account rows expose remaining
 or used quota, reset time, freshness, and a clear account identity. Query cooldown,

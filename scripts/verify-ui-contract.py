@@ -40,6 +40,9 @@ def main():
         binary=root/'contract-tests'
         subprocess.run(['swiftc','-parse-as-library','-swift-version','5','-framework','AppKit','-framework','SwiftUI',str(ROOT/'PanelPlacement.swift'),str(ROOT/'Sources/Models.swift'),str(ROOT/'tests/StateContractTests.swift'),'-o',str(binary)],check=True)
         subprocess.run([str(binary),str(fixture)],check=True)
+        surface=root/'surface-tests'
+        subprocess.run(['swiftc','-parse-as-library','-swift-version','5','-framework','AppKit','-framework','SwiftUI',str(ROOT/'Sources/PopoverContent.swift'),str(ROOT/'tests/PopoverSurfaceTests.swift'),'-o',str(surface)],check=True)
+        subprocess.run([str(surface)],check=True)
 
 
 if __name__=='__main__':main()

@@ -78,3 +78,20 @@ are exercised separately by backend/process tests.
 首次教學已做實際原生渲染與獨立視覺／靜態 UX 評審，依意見修正狀態列預覽的
 語意、名稱欄位、轉送範圍、完成摘要與選項寬度。保留固定操作列；沒有把截圖
 或後端測試當成真實滑鼠／鍵盤、讀屏或動效手感已通過。
+
+## Native popover top surface
+
+A live prototype report exposed a gap missed by content-only renders: its native
+window measured 664 points high while the hosted background covered 604 points.
+The shared fix uses an opaque AppKit root container, with the SwiftUI hosting
+controller as a resizable child. Native AppKit still clips the arrow and corners;
+the background no longer depends on SwiftUI's content-size updates.
+
+The updated live UI measured 604/604 points for window and content, opaque and
+inside the selected display. Its service PID and Claude settings stayed intact.
+The public app uses the same container. Forty frame/opacity assertions cover
+light/dark and repeated 510×664 → 510×604 → 360×480 → 640×720 resizing. A synthetic
+native NSPopover fixture records frame diagnostics and caches only its own view;
+it does not access a user's desktop or account data. The earlier content-only
+screenshots remain accurate for the unchanged inner UI. No new visual direction
+or independent review was needed for this local background correction.

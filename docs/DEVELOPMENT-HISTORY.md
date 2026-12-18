@@ -137,3 +137,13 @@ confirmed that an explicit fully qualified install grants trust to that item.
 The online install instructions were simplified to one command; manual trust is
 needed only when another Homebrew operation asks for it. The versioned release
 assets and tag remain tied to their verified source commit.
+
+## Native popover background
+
+A later live report showed that full-size content and SwiftUI safe-area background
+alone did not cover every resize: the prototype window was 664 points tall while
+its hosting view was 604. A shared opaque AppKit container now owns the background
+and keeps its hosted SwiftUI view at the full bounds. The live UI-only update
+measured 604/604 points and preserved the service PID and settings. Forty native
+light/dark and resizing assertions now run with the UI contract. Inner screenshots
+remain unchanged; actual native frame diagnostics cover the previously missed area.
