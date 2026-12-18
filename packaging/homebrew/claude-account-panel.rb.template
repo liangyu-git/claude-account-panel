@@ -7,6 +7,10 @@ cask "claude-account-panel" do
   desc "Menu bar control for Claude Code subscription profiles, usage and wakeups"
   homepage "https://github.com/liangyu-git/claude-account-panel"
 
+  livecheck do
+    skip "Preview releases are updated manually"
+  end
+
   depends_on arch: :arm64
   depends_on macos: ">= :sonoma"
   depends_on formula: "python@3.13"

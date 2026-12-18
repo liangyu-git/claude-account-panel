@@ -11,10 +11,13 @@ when needed. The OAuth usage/profile endpoints may change.
 
 Profiles, conversations and private recovery records are preserved on uninstall.
 Read the README's organization/routing consent explanation before enabling
-shared routing. This is a prerelease; review verification evidence and complete
-clean-machine/provider testing before publishing the draft or updating the tap.
+shared routing. This is an early prerelease. Local and hosted CI verification is documented;
+real-model, interactive accessibility and clean-machine checks remain preview
+limitations. Install with `brew install --cask liangyu-git/tap/claude-account-panel`.
+Homebrew 7+ first needs `brew trust --cask liangyu-git/tap/claude-account-panel`.
 
 原生 Claude Code 帳號／額度／喚醒與共用切換預覽版，支援橘色使用中底色、
 英文／繁中與外觀／規則設定。需 Apple Silicon、macOS 14 以上、官方 Claude Code
 與 Homebrew Python 3.13。使用 ad hoc 簽章，尚未 Apple 公證。解除安裝保留登入、
-對話與私人復原紀錄；發布草稿與更新 tap 前仍需完成乾淨機器與官方服務實測。
+對話與私人復原紀錄；可使用 Homebrew 安裝；Homebrew 7 以上先信任此特定 cask。乾淨機器、真實模型
+與互動無障礙驗證仍屬預覽版限制，詳見驗證紀錄。

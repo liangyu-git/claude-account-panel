@@ -4,7 +4,7 @@ A native macOS menu-bar panel for Claude Code subscription profiles: usage, inde
 
 [繁體中文](../README.zh-Hant.md) · [Rules](RULES.md) · [Architecture & security](ARCHITECTURE.md) · [Development history](DEVELOPMENT-HISTORY.md) · [Releasing](RELEASING.md)
 
-**0.1.0 is a source preview.** Versioned downloads and the Homebrew cask are being prepared. Apple Silicon, macOS 14+, official Claude Code, and Homebrew Python 3.13 are required. The preview is ad hoc signed, without Apple notarization.
+**0.1.0 is an early preview available through Homebrew and versioned DMG/ZIP downloads.** Apple Silicon, macOS 14+, official Claude Code, and Homebrew Python 3.13 are required. The preview is ad hoc signed, without Apple notarization.
 
 ![Native panel with fictional subscription profiles](images/accounts-light.png)
 
@@ -19,29 +19,20 @@ A native macOS menu-bar panel for Claude Code subscription profiles: usage, inde
 
 This is an independent tool. Authentication is delegated to official Claude Code. The panel never directly reads Keychain or saves OAuth/refresh tokens. The OAuth profile/usage endpoints are not a guaranteed public API and may change.
 
-## Install the prepared preview
+## Install the preview
 
-Install [official Claude Code](https://code.claude.com/docs/en/setup) and Python:
-
-```sh
-brew install python@3.13
-```
-
-Build locally with Xcode Command Line Tools:
+Install [official Claude Code](https://code.claude.com/docs/en/setup) first. Requires Apple Silicon and macOS 14+; Homebrew installs Python automatically:
 
 ```sh
-bash build.sh
-open 'build/Claude Account Panel.app'
-```
-
-After the maintainer publishes the release and cask, the planned installation command is:
-
-```sh
-brew tap liangyu-git/tap
 brew install --cask liangyu-git/tap/claude-account-panel
 ```
 
-Homebrew 7 may require `brew trust --cask liangyu-git/tap/claude-account-panel`. If macOS blocks the first launch, use **System Settings → Privacy & Security → Open Anyway** for this app. Do not disable Gatekeeper or remove quarantine.
+Homebrew 7+ requires `brew trust --cask liangyu-git/tap/claude-account-panel` once before installation. Older versions do not need the trust command.
+
+Open Claude Account Panel from Applications. [DMG/ZIP downloads](https://github.com/liangyu-git/claude-account-panel/releases/tag/v0.1.0) are also available.
+If macOS blocks the first launch, use **System Settings → Privacy & Security → Open Anyway** for this app. Do not disable Gatekeeper or remove quarantine.
+
+Source-build commands are on the [front page](../README.md#get-started).
 
 ## First use
 

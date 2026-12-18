@@ -42,7 +42,30 @@ Use your preferred account by default. When a fresh quota reading reaches your t
 
 ## Get started
 
-The source preview runs on **Apple Silicon · macOS 14+** with [official Claude Code](https://code.claude.com/docs/en/setup), Homebrew and Xcode Command Line Tools.
+For **Apple Silicon · macOS 14+**. Install [official Claude Code](https://code.claude.com/docs/en/setup) first; Homebrew installs the panel's Python runtime automatically.
+
+```sh
+brew install --cask liangyu-git/tap/claude-account-panel
+```
+
+**Homebrew 7 or newer:** trust this specific cask once before installing:
+
+```sh
+brew trust --cask liangyu-git/tap/claude-account-panel
+```
+
+Then open **Claude Account Panel** from Applications. No Xcode or source build is needed. You can also [download the DMG or ZIP](https://github.com/liangyu-git/claude-account-panel/releases/tag/v0.1.0).
+
+1. **Add your accounts.** Import an existing Claude profile, use the default profile, or create a separate login through official Claude Code.
+2. **Choose which sessions participate.** Use **Set up routing…** to opt in profile directories, review the destination account/organization, and enable shared routing.
+3. **Set your rules.** The default thresholds are 90% for both quota windows. Configure independent wakeups when wanted; they start disabled and consume a small amount of quota when run.
+
+Only the profile directories you opt in are rerouted. Sessions with higher-priority environment/project settings, remote SSH hosts, Claude Desktop and web clients can use different connections. See the [usage guide](docs/USAGE.md#first-use) for scope and hot-reload details.
+
+<details>
+<summary><strong>Build from source</strong></summary>
+
+Requires Xcode Command Line Tools in addition to official Claude Code and Homebrew:
 
 ```sh
 brew install python@3.13
@@ -52,41 +75,21 @@ bash build.sh
 open 'build/Claude Account Panel.app'
 ```
 
-Then:
-
-1. **Add your accounts.** Import an existing Claude profile, use the default profile, or create a separate login through official Claude Code.
-2. **Choose which sessions participate.** Use **Set up routing…** to opt in profile directories, review the destination account/organization, and enable shared routing.
-3. **Set your rules.** The default thresholds are 90% for both quota windows. Configure independent wakeups when wanted; they start disabled and consume a small amount of quota when run.
-
-Only the profile directories you opt in are rerouted. Sessions with higher-priority environment/project settings, remote SSH hosts, Claude Desktop and web clients can use different connections. See the [usage guide](docs/USAGE.md#first-use) for scope and hot-reload details.
-
-<details>
-<summary><strong>Homebrew installation — available after the first packaged release</strong></summary>
-
-The cask and signed package pipeline are prepared for the existing `liangyu-git/tap`. These commands become available when the first downloadable release and cask are published:
-
-```sh
-brew tap liangyu-git/tap
-brew install --cask liangyu-git/tap/claude-account-panel
-```
-
-Homebrew 7 may require `brew trust --cask liangyu-git/tap/claude-account-panel`.
-
 </details>
 
 ## A small command line, too
 
-From the source checkout:
+Homebrew also installs `claude-account`:
 
 ```sh
-python3.13 panelctl.py status
-python3.13 panelctl.py use Personal
-python3.13 panelctl.py auto
-python3.13 panelctl.py wake Personal
-python3.13 panelctl.py disable
+claude-account status
+claude-account use Personal
+claude-account auto
+claude-account wake Personal
+claude-account disable
 ```
 
-The Homebrew package will expose the same commands as `claude-account`. [All commands and profile options →](docs/USAGE.md#terminal-commands)
+From source, use `python3.13 panelctl.py` in place of `claude-account`. [All commands and profile options →](docs/USAGE.md#terminal-commands)
 
 ## Your login stays with Claude Code
 
@@ -99,7 +102,7 @@ Read the [architecture and security notes](docs/ARCHITECTURE.md) for the trust b
 
 ## Preview status
 
-**0.1.0 is a source preview.** Versioned downloads and the Homebrew cask are being prepared. The app is ad hoc signed and is **not Apple notarized**. If macOS blocks the first launch, use **System Settings → Privacy & Security → Open Anyway** for this app.
+**0.1.0 is an early preview**, available through Homebrew and as versioned DMG/ZIP downloads. The app is ad hoc signed and is **not Apple notarized**. If macOS blocks the first launch, use **System Settings → Privacy & Security → Open Anyway** for this app.
 
 Usage polling defaults to 120 seconds; response headers can update quota sooner, and the panel reads the local cache every 3 seconds. This is not a provider push feed. OAuth usage/profile endpoints may change.
 

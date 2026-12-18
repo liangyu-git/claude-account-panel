@@ -45,5 +45,5 @@ window and content frames matched within the selected screen's usable bounds.
 與完整歷史／個資掃描。真正乾淨機器從公開 Homebrew 安裝、官方登入／真實對話、通知
 授權及互動無障礙／多螢幕走查，仍屬發布前人工 smoke test。
 
-原始碼公開、版本化 release 與 Homebrew cask 為分開步驟；後兩者尚未發布。私人原型維持獨立；已安裝的 1.0.5 頂端背景修正
+原始碼、版本化預覽安裝包及 Homebrew cask 均會分別驗證與發布。私人原型維持獨立；已安裝的 1.0.5 頂端背景修正
 沒有重啟其背景服務，原生面板與內容尺寸一致且位於螢幕可用範圍內。

@@ -42,7 +42,30 @@
 
 ## 開始使用
 
-原始碼預覽版需要 **Apple Silicon、macOS 14 以上**，以及[官方 Claude Code](https://code.claude.com/docs/en/setup)、Homebrew 與 Xcode Command Line Tools。
+適用 **Apple Silicon、macOS 14 以上**。先安裝[官方 Claude Code](https://code.claude.com/docs/en/setup)；Homebrew 會自動安裝面板需要的 Python 執行環境。
+
+```sh
+brew install --cask liangyu-git/tap/claude-account-panel
+```
+
+**Homebrew 7 以上：** 第一次安裝前，先信任這個特定 cask：
+
+```sh
+brew trust --cask liangyu-git/tap/claude-account-panel
+```
+
+安裝後，從「應用程式」開啟 **Claude Account Panel**，不需要 Xcode 或自行編譯。也可[直接下載 DMG／ZIP](https://github.com/liangyu-git/claude-account-panel/releases/tag/v0.1.0)。
+
+1. **加入帳號。** 匯入既有 Claude 設定目錄、使用預設目錄，或透過官方 Claude Code 建立獨立登入。
+2. **選擇參與的 session。** 按「設定轉送…」，勾選要接管的目錄，確認目的帳號與組織，再啟用共用轉送。
+3. **調整規則。** 兩個用量時段的預設門檻均為 90%。可另外安排各帳號的喚醒；排程預設關閉，執行會消耗少量額度。
+
+只接管你同意的設定目錄。更高優先序的環境／專案設定、SSH 遠端、Claude Desktop 與網頁可能使用其他連線。完整範圍與設定熱載入說明，請見[使用指南](docs/USAGE.zh-Hant.md#第一次使用)。
+
+<details>
+<summary><strong>從原始碼建置</strong></summary>
+
+除了官方 Claude Code 與 Homebrew，還需 Xcode Command Line Tools：
 
 ```sh
 brew install python@3.13
@@ -52,41 +75,21 @@ bash build.sh
 open 'build/Claude Account Panel.app'
 ```
 
-接著：
-
-1. **加入帳號。** 匯入既有 Claude 設定目錄、使用預設目錄，或透過官方 Claude Code 建立獨立登入。
-2. **選擇參與的 session。** 按「設定轉送…」，勾選要接管的目錄，確認目的帳號與組織，再啟用共用轉送。
-3. **調整規則。** 兩個用量時段的預設門檻均為 90%。可另外安排各帳號的喚醒；排程預設關閉，執行會消耗少量額度。
-
-只接管你同意的設定目錄。更高優先序的環境／專案設定、SSH 遠端、Claude Desktop 與網頁可能使用其他連線。完整範圍與設定熱載入說明，請見[使用指南](docs/USAGE.zh-Hant.md#第一次使用)。
-
-<details>
-<summary><strong>Homebrew 安裝：將隨首個安裝包版本提供</strong></summary>
-
-已為現有的 `liangyu-git/tap` 準備 cask 與簽章封裝流程。首個可下載版本與 cask 發布後，即可使用：
-
-```sh
-brew tap liangyu-git/tap
-brew install --cask liangyu-git/tap/claude-account-panel
-```
-
-Homebrew 7 可能需要先執行 `brew trust --cask liangyu-git/tap/claude-account-panel`。
-
 </details>
 
 ## 也有簡單的命令列
 
-在原始碼目錄執行：
+Homebrew 也會安裝 `claude-account`：
 
 ```sh
-python3.13 panelctl.py status
-python3.13 panelctl.py use Personal
-python3.13 panelctl.py auto
-python3.13 panelctl.py wake Personal
-python3.13 panelctl.py disable
+claude-account status
+claude-account use Personal
+claude-account auto
+claude-account wake Personal
+claude-account disable
 ```
 
-Homebrew 安裝包會以 `claude-account` 提供相同指令。[完整指令與目錄選項 →](docs/USAGE.zh-Hant.md#終端機)
+從原始碼使用時，把 `claude-account` 換成 `python3.13 panelctl.py`。[完整指令與目錄選項 →](docs/USAGE.zh-Hant.md#終端機)
 
 ## 登入仍由 Claude Code 保管
 
@@ -99,7 +102,7 @@ Homebrew 安裝包會以 `claude-account` 提供相同指令。[完整指令與�
 
 ## 預覽版狀態
 
-**0.1.0 目前提供原始碼預覽。** 版本化下載與 Homebrew cask 正在準備中。App 使用 ad hoc 簽章，**尚未 Apple 公證**；若第一次開啟被 macOS 擋住，可到「系統設定 → 隱私權與安全性 → 強制打開」允許這個 App。
+**0.1.0 為早期預覽版**，已提供 Homebrew 安裝及版本化 DMG／ZIP 下載。App 使用 ad hoc 簽章，**尚未 Apple 公證**；若第一次開啟被 macOS 擋住，可到「系統設定 → 隱私權與安全性 → 強制打開」允許這個 App。
 
 預設每 120 秒向服務端查詢用量，模型回覆標頭可提早更新；面板每 3 秒讀取本機快取，並非服務端秒級推播。OAuth 用量與身分端點未來可能變更。
 
