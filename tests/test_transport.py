@@ -1,0 +1,176 @@
+import concurrent.futures
+import gzip
+import http.client
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import socket
+import threading
+import time
+import unittest
+
+from cap.transport import BoundedServer, MAX_DECODED, RequestError, decode_body
+from tests.test_runtime import RuntimeFixture
+
+
+class Upstream(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    def log_message(self,*args): pass
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers["Content-Length"]))
+        self.server.calls.append(({k.lower():v for k,v in self.headers.items()},json.loads(body)))
+        if self.server.statuses:
+            code = self.server.statuses.pop(0)
+            if code != 200:
+                self.send_response(code); self.send_header("Content-Length","0"); self.send_header("Retry-After","60"); self.end_headers(); return
+        self.send_response(200)
+        self.send_header("Content-Type","text/event-stream")
+        self.send_header("Connection","close")
+        self.end_headers()
+        self.close_connection = True
+        self.wfile.write(b"data: first\n\n"); self.wfile.flush()
+        self.server.first.set()
+        if self.server.hold: self.server.release.wait(5)
+        if self.server.partial: return
+        self.wfile.write(b"data: last\n\n"); self.wfile.flush()
+
+
+class TransportTests(RuntimeFixture):
+    def setUp(self):
+        super().setUp()
+        self.upstream = ThreadingHTTPServer(("127.0.0.1",0),Upstream)
+        self.upstream.calls, self.upstream.statuses = [],[]
+        self.upstream.first, self.upstream.release = threading.Event(),threading.Event()
+        self.upstream.hold = self.upstream.partial = False
+        self.control = BoundedServer(("127.0.0.1",0),self.runtime,"control",capacity=4)
+        self.relay = BoundedServer(("127.0.0.1",0),self.runtime,"relay",capacity=2,
+            upstream_factory=lambda:http.client.HTTPConnection("127.0.0.1",self.upstream.server_port,timeout=5),
+            source_verifier=lambda token:{"account":{"uuid":"unrelated-synthetic-uuid"},"organization":{"uuid":"example-org"}})
+        self.runtime.configure_ports(self.control.server_port,self.relay.server_port)
+        self.threads = []
+        for server in (self.control,self.relay,self.upstream):
+            thread=threading.Thread(target=server.serve_forever,kwargs={"poll_interval":.02},daemon=True); thread.start(); self.threads.append(thread)
+        self.activate()
+
+    def tearDown(self):
+        self.upstream.release.set()
+        for server in (self.control,self.relay,self.upstream): server.shutdown(); server.server_close()
+        for thread in self.threads: thread.join(2)
+        super().tearDown()
+
+    def control_request(self,path="/state",body=None,headers=None):
+        client = http.client.HTTPConnection("127.0.0.1",self.control.server_port,timeout=3)
+        auth={"Authorization":"Bearer "+self.runtime.config["controlToken"],"Content-Type":"application/json"}
+        auth.update(headers or {})
+        client.request("POST" if body is not None else "GET",path,body=json.dumps(body).encode() if body else None,headers=auth)
+        response=client.getresponse(); data=response.read(); status=response.status; client.close()
+        return status,json.loads(data)
+
+    def model(self,source="personal",headers=None,path="/v1/messages",body=None,stream=False):
+        session = self.runtime.acquire(source)
+        payload = body or {"model":"synthetic","messages":[{"role":"user","content":"leave personal-uuid in message"}],"metadata":{"user_id":"account_"+session.account_uuid+"_session_example"},"stream":True}
+        raw = payload if isinstance(payload,bytes) else json.dumps(payload).encode()
+        auth={"Authorization":"Bearer "+session.token,"Content-Type":"application/json","x-claude-code-session-id":"synthetic-session"}
+        auth.update(headers or {})
+        client = http.client.HTTPConnection("127.0.0.1",self.relay.server_port,timeout=4)
+        client.request("POST", "/relay/"+self.runtime.config["relayToken"]+"/"+source+path,body=raw,headers=auth)
+        response=client.getresponse()
+        if stream: return client,response
+        data=response.read(); status=response.status; client.close(); return status,data
+
+    def test_control_rejects_host_origin_and_wrong_capabilities(self):
+        for headers in ({"Host":"evil.example"},{"Origin":"http://evil.example"},{"Authorization":"Bearer "+self.runtime.config["relayToken"]},{"Sec-Fetch-Site":"same-origin"}):
+            self.assertEqual(self.control_request(headers=headers)[0],403)
+        self.assertEqual(self.control_request()[0],200)
+
+    def test_stale_action_conflict_is_reported_with_latest_revision(self):
+        revision=self.runtime.config["revision"]
+        self.action("use",accountId="work")
+        code,payload=self.control_request("/action",{"action":"auto","ifRevision":revision})
+        self.assertEqual(code,409); self.assertGreater(payload["revision"],revision)
+
+    def test_only_opted_in_subscription_profile_can_submit_a_model_request(self):
+        self.assertEqual(self.model(headers={"x-api-key":"synthetic-api-key"})[0],401)
+        self.assertEqual(self.model(headers={"Authorization":"Bearer mismatching-token-value-long-enough"})[0],401)
+        self.assertEqual(self.upstream.calls,[])
+
+    def test_unsupported_paths_and_bad_json_never_reach_upstream(self):
+        for path in ("/api/oauth/profile","/v1/../messages","/v1/messages/extra","/v1/%6dessages"):
+            self.assertEqual(self.model(path=path)[0],403)
+        self.assertEqual(self.model(body=b"[]")[0],400)
+        self.assertEqual(self.upstream.calls,[])
+
+    def test_gzip_metadata_changes_only_account_and_keeps_message_content(self):
+        self.action("use",accountId="work")
+        body={"metadata":{"user_id":"account_personal-uuid_session_keep"},"messages":[{"content":"personal-uuid in prompt"}],"model":"synthetic"}
+        self.assertEqual(self.model(body=gzip.compress(json.dumps(body).encode()),headers={"Content-Encoding":"gzip"})[0],200)
+        headers,actual=self.upstream.calls[0]
+        self.assertEqual(actual["metadata"]["user_id"],"account_work-uuid_session_keep")
+        self.assertEqual(actual["messages"],body["messages"])
+        self.assertNotIn("content-encoding",headers)
+        self.assertEqual(headers["authorization"],"Bearer "+self.runtime.acquire("work").token)
+
+    def test_active_stream_stays_pinned_and_control_is_available_when_relay_is_full(self):
+        self.upstream.hold=True
+        first,response=self.model(stream=True)
+        self.assertEqual(response.read(len(b"data: first\n\n")),b"data: first\n\n")
+        second,response2=self.model(stream=True)
+        self.assertEqual(response2.read(len(b"data: first\n\n")),b"data: first\n\n")
+        started=time.monotonic()
+        code,state=self.control_request("/action",{"action":"use","accountId":"work","ifRevision":self.runtime.config["revision"]})
+        self.assertEqual(code,200); self.assertEqual(state["activeAccount"],"work")
+        self.assertLess(time.monotonic()-started,1.5)
+        self.upstream.release.set()
+        self.assertIn(b"data: last",response.read()); response2.read(); first.close(); second.close()
+        self.assertTrue(all(headers["authorization"]=="Bearer "+self.runtime.acquire("personal").token for headers,_ in self.upstream.calls))
+        self.assertEqual(self.model()[0],200)
+        self.assertEqual(self.upstream.calls[-1][0]["authorization"],"Bearer "+self.runtime.acquire("work").token)
+
+    def test_definite_429_retries_before_any_bytes_and_rejects_duplicate_principal(self):
+        self.upstream.statuses=[429,200]
+        code,body=self.model()
+        self.assertEqual(code,200); self.assertEqual(body,b"data: first\n\ndata: last\n\n")
+        tokens=[headers["authorization"] for headers,_ in self.upstream.calls]
+        self.assertNotEqual(tokens[0],tokens[1])
+        self.assertEqual(self.runtime.snapshots["personal"]["queryStatus"],"current")
+
+    def test_partial_response_is_never_replayed_and_manual_pin_does_not_fail_over(self):
+        self.upstream.partial=True
+        code,body=self.model()
+        self.assertEqual(code,200); self.assertEqual(body,b"data: first\n\n"); self.assertEqual(len(self.upstream.calls),1)
+        self.upstream.statuses=[429]
+        self.action("use",accountId="personal")
+        self.assertEqual(self.model()[0],429); self.assertEqual(len(self.upstream.calls),2)
+
+    def test_ambiguous_framing_invalid_chunks_and_browser_requests_are_rejected(self):
+        prefix=("POST /relay/"+self.runtime.config["relayToken"]+"/personal/v1/messages HTTP/1.1\r\nHost: 127.0.0.1:"+str(self.relay.server_port)+"\r\nAuthorization: Bearer "+self.runtime.acquire("personal").token+"\r\nContent-Type: application/json\r\n")
+        cases=["Content-Length: 1\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
+               "Content-Length: 1\r\nContent-Length: 2\r\n\r\n{}",
+               "Transfer-Encoding: chunked\r\n\r\n+1\r\nx\r\n0\r\n\r\n",
+               "Content-Length: 999999999\r\n\r\n"]
+        for suffix in cases:
+            with socket.create_connection(("127.0.0.1",self.relay.server_port),timeout=2) as client:
+                client.sendall((prefix+suffix).encode()); response=client.recv(4096)
+                self.assertIn(b"400",response.split(b"\r\n",1)[0])
+        self.assertEqual(self.upstream.calls,[])
+
+    def test_query_401_and_provider_401_are_distinct_from_query_429(self):
+        self.upstream.statuses=[401,200]
+        self.assertEqual(self.model()[0],200)
+        self.assertEqual(self.runtime.snapshots["personal"]["authStatus"],"login-required")
+        self.assertEqual(self.runtime.public_state()["activeAccount"],"work")
+
+    def test_duplicate_login_principal_is_not_a_spare_account(self):
+        from cap.auth import AuthSession
+        personal=self.runtime.acquire("personal")
+        self.runtime.broker.sessions["work"]=AuthSession("different-synthetic-alias-token",999999,self.config["accounts"][1]["configDir"],personal.account_uuid,personal.organization_uuid)
+        self.runtime.bindings.pop("work")
+        alias=self.runtime.acquire("work")
+        self.assertEqual(alias.principal,personal.principal)
+        self.upstream.statuses=[429,200]
+        self.assertEqual(self.model()[0],200)
+        self.assertEqual(self.upstream.calls[-1][0]["authorization"],"Bearer "+self.runtime.acquire("research").token)
+
+    def test_compressed_bomb_and_concatenated_stream_are_rejected(self):
+        with self.assertRaises(RequestError): decode_body(gzip.compress(b"x"*(MAX_DECODED+1)),"gzip")
+        with self.assertRaises(RequestError): decode_body(gzip.compress(b"{}")+gzip.compress(b"{}"),"gzip")
+        with self.assertRaises(RequestError): decode_body(b"bad","gzip")

@@ -1,0 +1,40 @@
+# Selection rules / 帳號選擇規則
+
+Rules are validated together before any settings are saved. There is no executable expression language, cyclic rule graph or hidden precedence. Equal priorities use account ID order and produce a warning.
+
+| Order | Rule | Meaning |
+| --- | --- | --- |
+| 1 | Routing consent | Only enabled source profiles with `routeSessions` can send requests through the shared route. |
+| 2 | Valid identity | Source and destination must be verified subscriptions. Changed account/organization bindings require explicit review. |
+| 3 | Provider block | A provider 429 cooldown or invalid login blocks selection, including a manual pin. |
+| 4 | Manual mode | Pins the selected enabled account and overrides local soft thresholds. No automatic account failover. |
+| 5 | Thresholds | Any applicable fresh window at or above its threshold blocks automatic selection. Account overrides replace global values. |
+| 6 | Reset proof | A known reset deadline must pass, followed by a fresh observation in the new period or an explicit idle window. |
+| 7 | Missing reset | A newer reading must fall below threshold minus the re-entry margin. |
+| 8 | Missing usage | Never counts as spare capacity. The current verified account can be held or paused, according to preference. |
+| 9 | Return preference | Return to the preferred eligible account only when enabled and the return cooldown has elapsed. |
+| 10 | Fallback | Keep a healthy current account; otherwise choose deterministic priority or quota headroom. Emergency failover ignores return cooldown. |
+
+A new request captures its destination. A later click cannot change a running stream. Only a definite upstream 401/429 received before forwarding any response bytes can trigger a bounded automatic failover. Network timeouts, ambiguous disconnects, other error codes and partial streams are never replayed. Requests whose configuration changes during rejection handling require an explicit retry.
+
+Multiple profile directories verified as the same account **and organization** share quota and provider cooldown. The most conservative enabled alias threshold applies; duplicate login aliases are never counted as extra capacity.
+
+Increasing a soft threshold can explicitly relax an existing soft block. Lowering it takes effect on the next decision. A next period that also reaches threshold rolls the reset block forward. The re-entry margin must be below every global/overridden threshold. Disabling/removing the preferred or pinned account requires a valid replacement or an automatic/off configuration; complete edits fail with field-specific errors rather than partially saving.
+
+Usage-query 429 is a separate monitor backoff, honoring Retry-After as seconds or HTTP date. It retains cached quota and never itself marks model quota exhausted. Login synchronization, wakeups and local refreshes do not bypass that backoff. Observations have per-window freshness and older responses cannot overwrite newer header readings.
+
+Wakeup schedules use each profile's timezone and Monday=0 weekdays. Duplicate times are combined. A repeated DST local minute runs once, a nonexistent spring-forward minute is skipped, and missed times are not caught up. Claims are saved before a process starts and retained for 8 days. Manual and scheduled wakeups for one account cannot overlap; global concurrency is bounded. A slot skipped due to a busy worker may be retried within its minute, never after the minute has passed.
+
+## 繁體中文
+
+設定會整份驗證後才儲存，沒有可執行運算式或循環規則。相同遞補順序以帳號 ID 決定，並顯示提醒。
+
+優先序依次為：目錄同意接管 → 訂閱身分驗證 → 服務端限制 → 手動指定 → 個別／全域門檻 → 重設確認 → 未知用量策略 → 優先帳號切回冷卻 → 遞補排序。
+
+手動指定只覆寫本機門檻，不會略過服務端限制或無效登入。已知重設時間必須經過，且取得新時段或明確尚未啟動的有效用量，才算可重新使用；未知用量不當成零。無重設時間時，需要較新的讀值低於門檻減去緩衝。提高門檻可以明確放寬原本的本機封鎖。
+
+同帳號、同組織的多個登入目錄共用額度與服務端暫停，採用已啟用別名中較保守的門檻。正常帳號維持選用；只有需要遞補時才重新排序。緊急備援不等待切回冷卻。進行中請求固定原帳號，部分串流、模糊斷線或逾時不重送；只有回覆任何位元組前的明確 401／429，才允許有限次自動備援。
+
+查詢限流與對話限流分開處理，保留舊用量及時間，遵守 Retry-After。登入同步、喚醒與本機重新整理都不會略過查詢退避。每個用量時段各別判斷新鮮度，較舊回覆不能蓋掉較新的標頭讀值。
+
+喚醒依各帳號時區、星期執行，先保存執行權利，重啟不重複，紀錄保留 8 天。DST 重複分鐘只執行一次，不存在的時間略過，錯過不補發。同帳號不重疊執行，總併發數有限。工作忙碌時可在同分鐘再嘗試，跨分鐘不補跑。

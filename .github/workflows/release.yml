@@ -1,0 +1,45 @@
+name: Prepare draft prerelease
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version matching packaging/Info.plist (without v)
+        required: true
+permissions:
+  contents: write
+jobs:
+  draft:
+    if: github.repository == 'liangyu-git/claude-account-panel' && github.actor == 'liangyu-git'
+    runs-on: macos-14
+    env:
+      CAP_VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Verify requested version
+        run: |
+          python3 - <<'PY'
+          import os, json, re, subprocess
+          version=os.environ['CAP_VERSION']
+          assert re.fullmatch(r'\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?',version)
+          info=json.loads(subprocess.check_output(['/usr/bin/plutil','-convert','json','-o','-','packaging/Info.plist']))
+          assert info['CFBundleShortVersionString']==version
+          PY
+      - name: Test and package
+        run: |
+          python3 -m unittest discover -s tests -t . -v
+          swiftc PanelPlacement.swift tests/PanelPlacementTests.swift -o "$RUNNER_TEMP/cap-placement-tests"
+          "$RUNNER_TEMP/cap-placement-tests"
+          python3 scripts/verify-ui-contract.py
+          bash build.sh
+          python3 scripts/package-release.py
+          python3 scripts/verify-release.py
+          python3 scripts/audit-public.py --history
+      - name: Create a draft only
+        run: |
+          gh release create "v$CAP_VERSION" dist/*.zip dist/*.dmg dist/SHA256SUMS dist/claude-account-panel.rb --target "$GITHUB_SHA" --draft --prerelease --title "Claude Account Panel $CAP_VERSION preview" --notes-file docs/RELEASE-NOTES.md

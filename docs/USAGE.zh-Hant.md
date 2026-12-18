@@ -1,0 +1,103 @@
+# 使用指南
+
+原生 macOS 選單列面板，集中管理 Claude Code 訂閱帳號、用量、各別喚醒排程，以及已同意接管的終端 session 所使用的共用帳號。
+
+[English](../README.md) · [規則](RULES.md) · [架構與安全](ARCHITECTURE.md) · [開發歷程](DEVELOPMENT-HISTORY.md) · [發布流程](RELEASING.md)
+
+**0.1.0 目前提供原始碼預覽，版本化下載與 Homebrew cask 正在準備中。** 需要 Apple Silicon、macOS 14 以上、官方 Claude Code 與 Homebrew Python 3.13。App 使用 ad hoc 簽章，尚未經 Apple 公證。
+
+<img src="images/accounts-dark.zh-Hant.png" width="500" alt="使用虛構帳號的深色原生面板">
+
+## 功能
+
+- 使用中的帳號以整張橘色底卡片標示，分別顯示 5 小時／7 天用量、觀察與重設時間。
+- 最多 100 個設定目錄；支援優先帳號、遞補順序、全域及個別門檻，確認重設後自動切回。
+- 可手動指定或恢復自動。回覆中的請求保留原帳號，後續請求才套用新選擇。
+- 區分用量查詢限流、資料過期、模型服務暫停、登入失效、帳號停用與登入身分變更。
+- 各帳號獨立設定喚醒時間、星期、IANA 時區、模型、訊息、逾時及略過已啟動時段。喚醒會消耗少量額度，預設關閉。
+- 可自訂深淺色、強調色、使用中底色、資訊密度、語言、已用／剩餘額度、選單列內容、尺寸、動態效果與通知。
+
+這是獨立工具。登入交由官方 Claude Code 處理；面板不直接讀取鑰匙圈，不保存 OAuth 或 refresh token。用量及身分查詢所使用的 OAuth 端點不是保證穩定的公開 API，未來可能需要相容更新。
+
+## 安裝預覽版
+
+先安裝[官方 Claude Code](https://code.claude.com/docs/en/setup)，再安裝 Python：
+
+```sh
+brew install python@3.13
+```
+
+已有 Xcode Command Line Tools 時，可從原始碼建置：
+
+```sh
+bash build.sh
+open 'build/Claude Account Panel.app'
+```
+
+維護者發布 release 與 cask 後，預計可使用：
+
+```sh
+brew tap liangyu-git/tap
+brew install --cask liangyu-git/tap/claude-account-panel
+```
+
+Homebrew 7 可能需要先執行 `brew trust --cask liangyu-git/tap/claude-account-panel`。若 macOS 擋住第一次開啟，請到「系統設定 → 隱私權與安全性 → 強制打開」允許這個 App；不要關閉 Gatekeeper 或移除 quarantine。
+
+## 第一次使用
+
+1. 新增既有目錄、Claude 預設目錄，或建立新的獨立目錄。新目錄會開啟官方登入；匯入的目錄會同步既有訂閱登入。
+2. 確認帳號身分與用量。API key 登入不會被當成訂閱額度。
+3. 在帳號設定勾選允許共用切換的目錄，再按「啟用轉送」。這些目錄的對話會傳送至目前選取的帳號及其組織；既有其他 gateway／provider 設定若衝突，會保留並提示。
+4. 在規則選擇優先帳號及門檻。預設 5 小時／7 天均為 90%、切回冷卻 30 秒、重新選用緩衝 5 個百分點。
+5. 各別設定喚醒，再依需要開啟全域喚醒排程。
+
+面板會從點擊選單列圖示的螢幕彈出，不可拖曳或拆成獨立視窗，會預留選單列、Dock 與安全範圍。Esc、點外面或再次點圖示可關閉。只關閉面板時，背景服務仍繼續監控與執行排程。
+
+預設每 120 秒向服務端查詢用量；模型回覆標頭可提早更新。面板每 3 秒讀取本機快取，並非服務端秒級推播。其他裝置或進行中的請求可能短暫超過本機門檻。「用量查詢暫時限流」不代表模型對話額度用完；重新整理、同步登入與喚醒都不會略過查詢退避。
+
+## 終端機
+
+Homebrew 安裝會提供 `claude-account`。從原始碼使用時，將它替換為 `/opt/homebrew/opt/python@3.13/bin/python3.13 panelctl.py`：
+
+```sh
+claude-account status
+claude-account add Personal --profile "$HOME/.claude-personal"
+claude-account add Work --default-profile
+claude-account login Personal
+claude-account sync Personal
+claude-account use Personal
+claude-account auto
+claude-account wake Personal
+claude-account disable
+claude-account uninstall
+```
+
+新增帳號不會自動啟用共用轉送或喚醒，執行 `enable` 前需先在面板勾選各目錄。`export` 會輸出包含名稱、目錄路徑與喚醒訊息的設定，但排除本機控制與轉送識別；分享前請先檢查。帳號名稱需完全符合且無歧義。
+
+共用切換只適用於有載入受管理 `ANTHROPIC_BASE_URL` 的本機 Claude Code session。Safe mode、忽略使用者設定、更高優先序的專案／環境認證、SSH 遠端、Desktop 與網頁可能使用其他連線。控制器會驗證呼叫端的訂閱身分，不會把 API key 請求默默轉用訂閱。如果使用的 Claude Code 版本沒有熱載入設定，請重新開啟 session。
+
+## 資料與還原
+
+私人狀態放在 `~/Library/Application Support/ClaudeAccountPanel/`，目錄權限 0700，檔案 0600。新建帳號目錄放在 `~/.claude-account-panel/profiles/`，與 App 資料目錄分開；既有目錄保留原位置。
+
+`disable` 還原本工具持有的轉送設定，繼續監控。`uninstall` 停止本工具的 LaunchAgent、還原轉送並停用排程；Homebrew 移除 App 前也會執行。手動／DMG 安裝時，請先執行 uninstall 再刪除 App。登入、對話、其他設定及私人還原紀錄均保留。其他工具後來改動的 gateway 不會被覆蓋；還原失敗會阻擋清除，請保留資料並重試。服務關閉最多等待串流 15 秒，之後關閉剩餘連線，不會重送中斷的回覆。
+
+私人原型使用另一個帶空格的資料目錄 `Claude Account Panel` 與不同工作標籤；這個預覽版不會遷移、覆蓋或停止原型。匯入相同目錄前請先停用原型的轉送，預覽版會拒絕衝突的 gateway。開發時可使用隔離的虛構帳號與原型並行。
+
+## 開發驗證
+
+核心支援 Python 3.11 以上，安裝包固定使用 Homebrew Python 3.13。無第三方 Python 套件與 Docker 需求。
+
+```sh
+python3 -m unittest discover -s tests -t . -v
+python3 scripts/verify-ui-contract.py
+swiftc PanelPlacement.swift tests/PanelPlacementTests.swift -o /tmp/cap-placement-tests
+/tmp/cap-placement-tests
+bash build.sh
+python3 scripts/package-release.py
+python3 scripts/verify-release.py
+```
+
+測試使用虛構帳號、假 CLI 與本機模擬伺服器，不消耗真實模型額度。涵蓋多帳號轉換、規則衝突、頻繁切換、過期編輯、身分變更、撤銷登入、查詢／模型限流、DST／重啟、有限併發、gzip／chunk 輸入、串流與安全備援、設定還原。實際執行結果及尚未驗證的範圍列在[驗證紀錄](VERIFICATION.md)。
+
+MIT 授權，產品名稱屬於各自權利人。

@@ -1,0 +1,13 @@
+#!/bin/bash
+set -euo pipefail
+cap_launcher="${BASH_SOURCE[0]}"
+while [[ -L "$cap_launcher" ]]; do
+  cap_target="$(readlink "$cap_launcher")"
+  if [[ "$cap_target" == /* ]]; then cap_launcher="$cap_target"; else cap_launcher="$(dirname "$cap_launcher")/$cap_target"; fi
+done
+cap_resources="$(cd -- "$(dirname -- "$cap_launcher")" && pwd)"
+for cap_python in /opt/homebrew/opt/python@3.13/bin/python3.13 /usr/local/opt/python@3.13/bin/python3.13; do
+  if [[ -x "$cap_python" ]]; then exec "$cap_python" "$cap_resources/panelctl.py" "$@"; fi
+done
+echo 'Install the runtime first: brew install python@3.13' >&2
+exit 1

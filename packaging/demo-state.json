@@ -1,0 +1,175 @@
+{
+  "schemaVersion": 2,
+  "revision": 0,
+  "mode": "auto",
+  "activeAccount": "personal",
+  "preferredAccount": "personal",
+  "accounts": [
+    {
+      "id": "personal",
+      "name": "Personal",
+      "shortLabel": "P",
+      "color": "mint",
+      "configDir": "/Users/example/.claude-personal",
+      "enabled": true,
+      "routeSessions": true,
+      "priority": 0,
+      "thresholdFiveHour": null,
+      "thresholdSevenDay": null,
+      "wakeup": {
+        "enabled": true,
+        "times": [
+          "05:00",
+          "10:00",
+          "15:00"
+        ],
+        "weekdays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "timeZone": "local",
+        "skipActiveWindow": true,
+        "model": "haiku",
+        "prompt": "Reply only OK.",
+        "timeoutSeconds": 60
+      },
+      "authStatus": "ready",
+      "routeStatus": "ready",
+      "email": "alex@example.com",
+      "organization": "Personal",
+      "wakeupRunning": false,
+      "loginRunning": false,
+      "queryRunning": false,
+      "sharedQuotaWith": [],
+      "queryStatus": "current",
+      "lastUsageAt": 1000,
+      "nextFetchAt": 1600,
+      "usage": {
+        "five_hour": {
+          "usedPercentage": 42,
+          "resetsAt": 11800,
+          "observedAt": 1000,
+          "notStarted": false
+        },
+        "seven_day": {
+          "usedPercentage": 26,
+          "resetsAt": 260200,
+          "observedAt": 1000,
+          "notStarted": false
+        }
+      }
+    },
+    {
+      "id": "studio",
+      "name": "Studio",
+      "shortLabel": "S",
+      "color": "mint",
+      "configDir": "/Users/example/.claude-studio",
+      "enabled": true,
+      "routeSessions": true,
+      "priority": 1,
+      "thresholdFiveHour": null,
+      "thresholdSevenDay": null,
+      "wakeup": {
+        "enabled": true,
+        "times": [
+          "05:00",
+          "10:00",
+          "15:00"
+        ],
+        "weekdays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "timeZone": "local",
+        "skipActiveWindow": true,
+        "model": "haiku",
+        "prompt": "Reply only OK.",
+        "timeoutSeconds": 60
+      },
+      "authStatus": "ready",
+      "routeStatus": "ready",
+      "email": "alex@studio.example",
+      "organization": "Studio",
+      "wakeupRunning": false,
+      "loginRunning": false,
+      "queryRunning": false,
+      "sharedQuotaWith": [],
+      "queryStatus": "query-cooldown",
+      "lastUsageAt": 1000,
+      "nextFetchAt": 1600,
+      "usage": {
+        "five_hour": {
+          "usedPercentage": 18,
+          "resetsAt": 11800,
+          "observedAt": 1000,
+          "notStarted": false
+        },
+        "seven_day": {
+          "usedPercentage": 34,
+          "resetsAt": 260200,
+          "observedAt": 1000,
+          "notStarted": false
+        }
+      }
+    }
+  ],
+  "routingEnabled": true,
+  "schedulingEnabled": false,
+  "thresholdFiveHour": 90,
+  "thresholdSevenDay": 90,
+  "returnAfterReset": true,
+  "includeModelLimits": true,
+  "pollSeconds": 120,
+  "usageFreshSeconds": 0,
+  "switchCooldownSeconds": 30,
+  "hysteresisPoints": 5,
+  "fallbackPolicy": "priority",
+  "unknownUsagePolicy": "hold-current",
+  "maxFailoverAttempts": 2,
+  "maxConcurrentWakeups": 2,
+  "preferences": {
+    "appearance": "system",
+    "accent": "mint",
+    "activeHighlight": "orange",
+    "language": "system",
+    "density": "comfortable",
+    "usageDisplay": "used",
+    "statusLabel": "short",
+    "statusMetrics": [
+      "five_hour"
+    ],
+    "showStatusIcon": true,
+    "showResetCountdown": false,
+    "panelWidth": 500,
+    "panelMaxHeight": 720,
+    "reducedMotion": false,
+    "launchAtLogin": true,
+    "notifications": {
+      "switch": false,
+      "authFailure": false,
+      "wakeupFailure": false
+    }
+  },
+  "routingBlocked": false,
+  "restorePending": false,
+  "serviceId": "fictional-demo",
+  "sequence": 1,
+  "events": [],
+  "warnings": [],
+  "inflight": 2,
+  "observedSessions": 6,
+  "lastDecision": "keep-current",
+  "updatedAt": 1000,
+  "refreshing": false
+}

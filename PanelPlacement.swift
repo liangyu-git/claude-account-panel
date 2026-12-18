@@ -13,10 +13,10 @@ enum PanelPlacement {
         return frames.isEmpty ? nil : 0
     }
 
-    static func contentSize(in visibleFrame: CGRect) -> CGSize {
+    static func contentSize(in visibleFrame: CGRect, preferred: CGSize = preferredSize) -> CGSize {
         // Reserve space for the native arrow/border as well as the menu bar and Dock.
-        CGSize(width: min(preferredSize.width, max(1, visibleFrame.width - 2 * margin - chromeAllowance.width)),
-               height: min(preferredSize.height, max(1, visibleFrame.height - 2 * margin - chromeAllowance.height)))
+        CGSize(width: min(preferred.width, max(1, visibleFrame.width - 2 * margin - chromeAllowance.width)),
+               height: min(preferred.height, max(1, visibleFrame.height - 2 * margin - chromeAllowance.height)))
     }
 
     static func anchorPoint(in visibleFrame: CGRect, preferredX: CGFloat) -> CGPoint {

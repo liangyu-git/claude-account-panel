@@ -43,3 +43,55 @@ or workstation screenshots were imported.
 Private 1.0.x iteration labels were never public releases. The portable public
 preview starts at 0.1.0. Later commits record the actual hardening and packaging
 work performed in this repository.
+
+## Portable public preview development
+
+The public implementation replaces the prototype entry points with a portable
+Python package and separate SwiftUI models, store, views, editors and menu host.
+The original implementation remains available in the retrospective commits;
+obsolete prototype probes/tests were removed from the current tree rather than
+presented as current public verification.
+
+The implementation sequence was:
+
+1. Specify whole-config validation, deterministic conflict/rule precedence,
+   per-window usage freshness, reset proof, alias quota grouping and scheduling.
+2. Test the domain using seeded multi-account transitions, invalid values,
+   timezones/DST, concurrent claims, private storage and settings rollback.
+3. Replace repeated credential access with bounded official-CLI delegation,
+   private temporary files, one-time tickets, identity verification, memory-only
+   tokens and a persistent pause after definite failure. Temporary identity
+   lookup failures use delayed profile-only retries instead of relaunching CLI.
+4. Integrate bounded control/relay workers, generation checks, exact identity
+   review, streaming pinning, definite-rejection-only failover and restoration.
+   Exercise concurrent streams, control responsiveness, malformed bodies,
+   revoked logins, duplicate principals, rapid edits and uninstall failures.
+5. Connect the native public UI to revisions and service generations. Preserve
+   drafts on failed/offline saves, reject late responses from old processes,
+   retain the native multi-display popover and orange selected account, and add
+   bilingual account/rule/wakeup/preferences editors.
+6. Inspect actual fictional-account SwiftUI light/dark and narrow renders.
+   Independent visual and static UX reviews prompted larger/clearer metadata,
+   less header space, named narrow navigation, a visible Add action and a direct
+   setup link for profiles that have not joined shared routing.
+7. Follow the existing codex-tally tap's ad hoc preview distribution pattern:
+   explicit Homebrew Python, original icon, signed app, versioned ZIP/DMG,
+   checksums, a pinned cask, owner-guarded draft-only release workflow and
+   restore-before-uninstall. No remote or tap was changed during preparation.
+
+Local runtime installation exposed an Expat ABI incompatibility between the
+latest Homebrew Python bottle and this Mac's OS version. LaunchAgent property
+lists now use macOS's native `plutil` codec instead of Python's optional XML path;
+no system library or Homebrew bottle was patched. The core's JSON/TLS path and
+native-codec lifecycle tests are verified separately.
+
+The public app uses a distinct data root and job namespace. Development and
+packaging never migrate the live private profiles or replace the working private
+backend. Verification limits, including static-only UI review and pending
+clean-machine/provider testing, are recorded in `VERIFICATION.md`.
+
+The packaged helper also completed an empty-profile LaunchAgent start/state/uninstall smoke test on the development Mac, with zero model requests and no private prototype changes. A loaded-but-exited job is re-registered from the current bundle path so moving a manual install does not leave a stale launcher.
+
+## Source publication
+
+After local preparation and verification, the maintainer explicitly requested creation of a public `liangyu-git/claude-account-panel` repository and pushing the project. The README was reorganized around the original app icon, theme-aware fictional-account screenshots, concise feature comparisons and working source-install commands. Detailed instructions remain in bilingual usage guides. Downloadable release and Homebrew publication remain separate steps, so the README labels those commands as upcoming.
