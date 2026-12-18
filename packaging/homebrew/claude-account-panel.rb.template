@@ -12,17 +12,17 @@ cask "claude-account-panel" do
   end
 
   depends_on arch: :arm64
-  depends_on macos: ">= :sonoma"
   depends_on formula: "python@3.13"
+  depends_on macos: :sonoma
 
   app "Claude Account Panel.app"
   binary "#{appdir}/Claude Account Panel.app/Contents/Resources/claude-account"
 
-  uninstall quit: "io.github.liangyu-git.claude-account-panel",
+  uninstall quit:   "io.github.liangyu-git.claude-account-panel",
             script: {
               executable: "#{HOMEBREW_PREFIX}/opt/python@3.13/bin/python3.13",
-              args: ["#{appdir}/Claude Account Panel.app/Contents/Resources/panelctl.py", "uninstall"],
-              sudo: false,
+              args:       ["#{appdir}/Claude Account Panel.app/Contents/Resources/panelctl.py", "uninstall"],
+              sudo:       false,
             }
 
   caveats <<~EOS
