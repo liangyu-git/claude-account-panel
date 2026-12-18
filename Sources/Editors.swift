@@ -43,6 +43,11 @@ struct AccountEditor: View {
                         Toggle(p.text("Custom 7-day threshold", "自訂 7 天門檻"), isOn: Binding(get: { draft.thresholdSevenDay != nil }, set: { draft.thresholdSevenDay = $0 ? store.state?.thresholdSevenDay ?? 90 : nil }))
                         if draft.thresholdSevenDay != nil { Stepper("\(draft.thresholdSevenDay ?? 90)%", value: Binding(get: { draft.thresholdSevenDay ?? 90 }, set: { draft.thresholdSevenDay = $0 }), in: 1...100) }
                     }
+                    Section(p.text("Claude Code status line", "Claude Code 狀態列")) {
+                        Toggle(p.text("Show the selected profile", "顯示選取的 profile"), isOn: Binding(get: { draft.statusLineEnabled ?? false }, set: { draft.statusLineEnabled = $0 }))
+                        Text(p.text("Keeps your existing script, model, context and cost display. Replaces this app's connection address with profile:<account name>, or adds the label. With no existing status line, creates just the profile label. Disabling restores the original setting.", "保留既有腳本、模型、上下文與費用顯示，只把本工具的連線位址改為 profile:<帳號名稱>，或加上標籤。原本沒有狀態列時，只新增 profile 標籤。關閉後還原原設定。"))
+                            .font(.callout).foregroundStyle(.secondary)
+                    }
                 } else {
                     Section {
                         Toggle(p.text("Enable this schedule", "啟用此帳號排程"), isOn: $draft.wakeup.enabled)
@@ -241,6 +246,11 @@ struct PreferencesView: View {
                     ForEach(["switch", "authFailure", "wakeupFailure"], id: \.self) { key in
                         Toggle(key == "switch" ? p.text("Account switches", "帳號切換") : key == "authFailure" ? p.text("Login needs attention", "登入需要處理") : p.text("Wakeup failures", "喚醒失敗"), isOn: Binding(get: { draft.notifications[key] ?? false }, set: { draft.notifications[key] = $0 }))
                     }
+                }
+                Section(p.text("Claude Code status line", "Claude Code 狀態列")) {
+                    Text(p.text("Profile labels are optional for each account. In Accounts, choose … → Edit profile & wakeup → Profile. Your original script stays intact. The label follows the selected route for the next request; an in-flight reply keeps its previous account.", "每個帳號可自行選擇是否顯示 profile 標籤。到「帳號 → … → 編輯帳號與喚醒 → 帳號」開啟，原本的腳本會保留。標籤表示下一個請求選用的帳號；回覆中的請求仍保留原帳號。"))
+                        .font(.callout).foregroundStyle(.secondary)
+                    if store.state?.statusLineError == true { Label(p.text("Status-line setup needs attention. Existing settings were kept; review the account's status-line option.", "狀態列設定需要處理；已保留既有設定，請檢查帳號的狀態列選項。"), systemImage: "exclamationmark.triangle").foregroundStyle(.orange) }
                 }
             }.formStyle(.grouped)
             HStack {

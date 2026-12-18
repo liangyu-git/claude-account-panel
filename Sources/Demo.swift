@@ -57,6 +57,9 @@ func loadDemo(into store: PanelStore) {
             value["routingEnabled"] = false
         }
         value["accounts"] = accounts
+        value["discoveredProfiles"] = [["id": "saved-profile", "name": "claude-personal", "configDir": "/tmp/claude-personal", "email": "personal@example.invalid", "source": "current", "imported": false, "hasStatusLine": true]]
+            + accounts.enumerated().map { index, a in ["id": "imported-\(index)", "name": a["name"] ?? "Personal", "configDir": a["configDir"] ?? NSNull(), "email": "saved@example.invalid", "source": "found", "imported": true, "hasStatusLine": index == 0] }
+        if CommandLine.arguments.contains("--no-profiles") { value["discoveredProfiles"] = [] }
         store.state = try JSONDecoder().decode(PanelState.self, from: JSONSerialization.data(withJSONObject: value))
         store.demo = true; store.online = true
         if CommandLine.arguments.contains("--offline") { store.online = false }
@@ -74,7 +77,7 @@ func renderDemo(to path: String) {
         content = AnyView(AccountEditor(store: store, account: account, initialPage: tab == "edit-wakeup" ? "wakeup" : "profile"))
     } else if tab == "add-account" { content = AnyView(AddAccountView(store: store)) }
     else { content = AnyView(PanelView(store: store, onClose: {}, tab: tab)) }
-    let root = content.environmentObject(layout)
+    let root = content.environmentObject(layout).environment(\.controlActiveState, .active)
     let hosting = NSHostingView(rootView: root)
     hosting.sizingOptions = []
     let window = NSWindow(contentRect: NSRect(origin: CGPoint(x: 100, y: 100), size: size), styleMask: [.borderless], backing: .buffered, defer: false)

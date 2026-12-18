@@ -105,3 +105,18 @@ class ConfigurationTests(unittest.TestCase):
         self.assertEqual(result["preferences"]["notifications"], {"switch": True, "authFailure": False, "wakeupFailure": False})
         config["preferences"]["panelWidth"] = 9999
         with self.assertRaises(ConfigurationError): validate_config(config)
+
+    def test_first_run_choices_are_opt_in_and_existing_installs_can_reopen_tour(self):
+        fresh, _ = validate_config(default_config())
+        self.assertFalse(fresh['onboardingCompleted'])
+        self.assertEqual(fresh['onboardingStep'], 0)
+        self.assertFalse(fresh['preferences']['launchAtLogin'])
+        old = config_with_accounts()
+        old.pop('onboardingCompleted'); old.pop('onboardingStep')
+        for account in old['accounts']: account.pop('statusLineEnabled')
+        migrated, _ = validate_config(old)
+        self.assertTrue(migrated['onboardingCompleted'])
+        self.assertTrue(all(not a['statusLineEnabled'] for a in migrated['accounts']))
+        for field, value in [('onboardingStep', True), ('onboardingStep', 5), ('onboardingCompleted', 'yes')]:
+            invalid = default_config(); invalid[field] = value
+            with self.subTest(field=field, value=value), self.assertRaises(ConfigurationError): validate_config(invalid)

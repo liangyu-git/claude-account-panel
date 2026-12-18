@@ -47,3 +47,34 @@ installed without restarting its service, and passed native frame diagnostics.
 讓新增入口有文字，並在尚未接管的目錄提供共用轉送的下一步。
 保留原生表單、固定儲存列及橘色帳號卡。真實登入、通知授權、讀屏與多螢幕手感
 仍需互動驗證；狀態與儲存／串流功能另以測試驗證。
+
+## 0.2 first-run guide
+
+Rendered the actual SwiftUI guide inside the panel at 500×603 points in light
+Traditional Chinese and dark English, plus 360×500 points, and inspected 1x/2x
+reading-size evidence. Native control-active appearance is fixed for deterministic
+synthetic captures. The computer-use surface did not authorize this custom app;
+there was no mouse/keyboard UI walkthrough.
+
+Independent isolated reviews `/root/onboarding_visual_review` (visual extension
+review, no score) and `/root/onboarding_static_ux` (static UX) used the rendered
+screens only, without source or implementation rationale. Both identified an
+unmarked status-line preview with no opt-ins, an unlabeled prefilled account name,
+and routing scope separated from its switch and absent from the final summary.
+The visual review also noted unequal card widths.
+
+Corrections: labeled the editable account name; explicitly marked format previews
+and unchanged status lines; aligned option card widths; grouped routing scope
+with its switch; listed actual routing/status-line choices in the summary and
+added a return-to-routing action. Also kept separate quota windows when reopening
+the guide, added resume/restart entries, and improved light-mode control contrast.
+Fixed footer actions, five-step progress, native controls and optional unchecked
+terminal choices were retained. The main agent re-rendered and checked the fixed
+views. Native action feedback, 160ms step transitions and a single 180ms entrance
+respect reduced motion; normal-speed feel and accessibility traversal remain
+unverified. Drafts/revisions, saved progress, input delegation and restoration
+are exercised separately by backend/process tests.
+
+首次教學已做實際原生渲染與獨立視覺／靜態 UX 評審，依意見修正狀態列預覽的
+語意、名稱欄位、轉送範圍、完成摘要與選項寬度。保留固定操作列；沒有把截圖
+或後端測試當成真實滑鼠／鍵盤、讀屏或動效手感已通過。

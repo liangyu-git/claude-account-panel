@@ -52,7 +52,7 @@ class ConfigurationStore:
 
     def export_settings(self):
         value = self.snapshot()
-        for key in ("controlToken", "relayToken", "port", "revision", "routingEnabled", "schedulingEnabled", "activeAccount"):
+        for key in ("controlToken", "relayToken", "port", "revision", "routingEnabled", "schedulingEnabled", "activeAccount", "onboardingCompleted", "onboardingStep"):
             value.pop(key, None)
         # Profile paths and labels remain user settings; the UI explicitly discloses that when exporting.
         return value

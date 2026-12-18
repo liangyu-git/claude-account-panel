@@ -11,7 +11,7 @@
 [![CI](https://github.com/liangyu-git/claude-account-panel/actions/workflows/ci.yml/badge.svg)](https://github.com/liangyu-git/claude-account-panel/actions/workflows/ci.yml)
 [![macOS 14+](https://img.shields.io/badge/macOS-14%2B-111827?logo=apple&logoColor=white)](#開始使用)
 [![Apple Silicon](https://img.shields.io/badge/Apple-Silicon-555555)](#開始使用)
-[![Preview](https://img.shields.io/badge/version-0.1.0_preview-f59e0b)](#預覽版狀態)
+[![Preview](https://img.shields.io/badge/version-0.2.0_preview-f59e0b)](#預覽版狀態)
 [![MIT License](https://img.shields.io/badge/license-MIT-14b8a6)](LICENSE)
 
 [開始使用](#開始使用) · [English](README.md) · [完整使用指南](docs/USAGE.zh-Hant.md) · [切換規則](docs/RULES.md)
@@ -33,6 +33,8 @@
 
 | 一眼看懂 | 由你控制 |
 | --- | --- |
+| **第一次就有引導** | 詢問是否沿用既有登入，再說明轉送規則、獨立喚醒與選用的終端機整合；可略過、接續或重看教學。 |
+| **保留原狀態列** | 可選擇顯示 `profile:<帳號名稱>`，跟隨選取的連線帳號，同時保留原腳本、模型、上下文與費用顯示。 |
 | **清楚的額度資訊** | 分別顯示 5 小時／7 天用量、重設時間與資料新鮮度，區分查詢限流與模型額度用完。 |
 | **可預期的自動切換** | 優先帳號、遞補順序、個別門檻、冷卻時間、重新選用緩衝與過期資料策略。 |
 | **共用帳號選擇** | 已同意接管的本機 Claude Code 目錄，從下一次請求套用選擇；可隨時手動指定或恢復自動。 |
@@ -51,11 +53,20 @@ brew trust --cask liangyu-git/tap/claude-account-panel
 brew install --cask claude-account-panel
 ```
 
-較舊的 Homebrew 請略過 `brew trust`。安裝後，從「應用程式」開啟 **Claude Account Panel**，不需要 Xcode 或自行編譯。也可[直接下載 DMG／ZIP](https://github.com/liangyu-git/claude-account-panel/releases/tag/v0.1.0)。此預覽版使用 ad hoc 簽章；首次開啟可能需到「系統設定 → 隱私權與安全性 → 強制打開」允許後，才能使用 App 與命令列。
+較舊的 Homebrew 請略過 `brew trust`。安裝後，從「應用程式」開啟 **Claude Account Panel**，不需要 Xcode 或自行編譯。也可[直接下載 DMG／ZIP](https://github.com/liangyu-git/claude-account-panel/releases/tag/v0.2.0)。此預覽版使用 ad hoc 簽章；首次開啟可能需到「系統設定 → 隱私權與安全性 → 強制打開」允許後，才能使用 App 與命令列。
 
-1. **加入帳號。** 匯入既有 Claude 設定目錄、使用預設目錄，或透過官方 Claude Code 建立獨立登入。
+1. **跟著首次設定。** 先確認找到的本機設定目錄，再選擇是否匯入；登入與對話檔案保留原位。也可加入其他目錄，或透過官方 Claude Code 建立獨立登入。
 2. **選擇參與的 session。** 按「設定轉送…」，勾選要接管的目錄，確認目的帳號與組織，再啟用共用轉送。
 3. **調整規則。** 兩個用量時段的預設門檻均為 90%。可另外安排各帳號的喚醒；排程預設關閉，執行會消耗少量額度。
+4. **選擇終端機顯示。** 可保留原狀態列，只把本工具的連線位址改為 `profile:<帳號名稱>`；原本沒有狀態列時，教學會詢問是否新增。預設全部不勾選。右上角「…」選單可重看或接續設定。
+
+<details>
+<summary>看看首次設定教學</summary>
+
+<img src="docs/images/onboarding-import.zh-Hant.png" alt="首次匯入同意畫面" width="350">
+<img src="docs/images/onboarding-statusline.zh-Hant.png" alt="選用的狀態列整合" width="350">
+
+</details>
 
 只接管你同意的設定目錄。更高優先序的環境／專案設定、SSH 遠端、Claude Desktop 與網頁可能使用其他連線。完整範圍與設定熱載入說明，請見[使用指南](docs/USAGE.zh-Hant.md#第一次使用)。
 
@@ -99,11 +110,11 @@ claude-account disable
 
 ## 預覽版狀態
 
-**0.1.0 為早期預覽版**，已提供 Homebrew 安裝及版本化 DMG／ZIP 下載。App 使用 ad hoc 簽章，**尚未 Apple 公證**；若第一次開啟被 macOS 擋住，可到「系統設定 → 隱私權與安全性 → 強制打開」允許這個 App。
+**0.2.0 為早期預覽版**，已提供 Homebrew 安裝及版本化 DMG／ZIP 下載。App 使用 ad hoc 簽章，**尚未 Apple 公證**；若第一次開啟被 macOS 擋住，可到「系統設定 → 隱私權與安全性 → 強制打開」允許這個 App。
 
 預設每 120 秒向服務端查詢用量，模型回覆標頭可提早更新；面板每 3 秒讀取本機快取，並非服務端秒級推播。OAuth 用量與身分端點未來可能變更。
 
-本機已通過 **95 個測試**，包含 **20 帳號共 24,000 次狀態轉換**，另有 **156 個螢幕定位斷言**。安裝包驗證涵蓋簽章、雜湊、cask 語法與掛載後的 DMG 內容，並有獨立視覺與靜態 UX 紀錄。乾淨機器的 Homebrew 安裝、真實模型對話及互動無障礙檢查，仍屬發布候選版驗證。[完整驗證紀錄 →](docs/VERIFICATION.md)
+本機已通過 **114 個測試**，包含 **20 帳號共 24,000 次狀態轉換**，另有 **156 個螢幕定位斷言**。安裝包驗證涵蓋簽章、雜湊、cask 語法與掛載後的 DMG 內容，並有獨立視覺與靜態 UX 紀錄。乾淨機器的 Homebrew 安裝、真實模型對話及互動無障礙檢查，仍屬發布候選版驗證。[完整驗證紀錄 →](docs/VERIFICATION.md)
 
 ## 開發與貢獻
 
@@ -122,6 +133,7 @@ Python 核心只用標準函式庫。預設測試使用虛構身分、假 CLI �
 | [架構與安全](docs/ARCHITECTURE.md) | 認證、傳輸、儲存與復原 |
 | [開發歷程](docs/DEVELOPMENT-HISTORY.md) | 復原原型的真實來源與公開版本的開發過程 |
 | [驗證紀錄](docs/VERIFICATION.md) · [介面檢查](docs/UI-REVIEW.md) | 已完成的檢查與仍待互動驗證的範圍 |
+| [使用者情境](docs/PRODUCT-JOURNEYS.md) | 首次使用、錯誤復原與預覽版限制 |
 | [發布指南](docs/RELEASING.md) | 簽章預覽版、草稿 release 與 Homebrew tap |
 
 歡迎貢獻與可重現的問題回報。請勿把真實憑證、帳號資料或對話放進 issue 與測試素材；開發規則見 [AGENTS.md](AGENTS.md)。

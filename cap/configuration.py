@@ -32,7 +32,7 @@ def default_preferences():
         "density": "comfortable", "usageDisplay": "used", "statusLabel": "short",
         "statusMetrics": ["five_hour"], "showStatusIcon": True, "showResetCountdown": False,
         "panelWidth": 500, "panelMaxHeight": 720, "reducedMotion": False,
-        "launchAtLogin": True,
+        "launchAtLogin": False,
         "notifications": {"switch": False, "authFailure": False, "wakeupFailure": False},
     }
 
@@ -46,7 +46,7 @@ def default_wakeup():
 def new_account(account_id, name, config_dir, priority=0):
     return {"id": account_id, "name": name, "shortLabel": name[:4].upper(), "color": "mint",
             "configDir": str(config_dir) if config_dir is not None else None,
-            "enabled": True, "routeSessions": False, "priority": priority, "thresholdFiveHour": None,
+            "enabled": True, "routeSessions": False, "statusLineEnabled": False, "priority": priority, "thresholdFiveHour": None,
             "thresholdSevenDay": None, "wakeup": default_wakeup()}
 
 
@@ -55,7 +55,7 @@ def default_config():
     return {"schemaVersion": 2, "revision": 0, "port": 0,
             "controlToken": secrets.token_urlsafe(36), "relayToken": secrets.token_urlsafe(36),
             "mode": "auto", "activeAccount": "", "preferredAccount": "", "accounts": [],
-            "routingEnabled": False, "schedulingEnabled": False,
+            "routingEnabled": False, "schedulingEnabled": False, "onboardingCompleted": False, "onboardingStep": 0,
             "thresholdFiveHour": 90, "thresholdSevenDay": 90, "returnAfterReset": True,
             "includeModelLimits": True, "pollSeconds": 120, "usageFreshSeconds": 0,
             "switchCooldownSeconds": 30, "hysteresisPoints": 5,
@@ -76,6 +76,7 @@ def migrate_config(raw):
         launch = source.pop("launchAtLogin", True)
         result["preferences"]["launchAtLogin"] = launch
     result.update(source)
+    if 'onboardingCompleted' not in source and source.get('accounts'): result['onboardingCompleted'] = True
     result["schemaVersion"] = 2
     result["preferences"] = {**default_preferences(), **source.get("preferences", {})} if isinstance(source.get("preferences", {}), dict) else source["preferences"]
     if isinstance(result["preferences"], dict) and isinstance(result["preferences"].get("notifications"), dict):
@@ -85,6 +86,7 @@ def migrate_config(raw):
             account.setdefault("shortLabel", str(account.get("name", ""))[:4].upper())
             account.setdefault("color", "mint")
             account.setdefault("routeSessions", False)
+            account.setdefault("statusLineEnabled", False)
             wake = account.get("wakeup", {})
             if isinstance(wake, dict):
                 account["wakeup"] = {**default_wakeup(), **wake}
@@ -114,6 +116,7 @@ def validate_config(raw, user_home=None):
             issues.append(Issue(field, "choice", field + " has an unsupported value."))
 
     integer(config.get("revision"), 0, 2**53 - 1, "revision")
+    integer(config.get('onboardingStep'), 0, 4, 'onboardingStep')
     integer(config.get("port"), 0, 65535, "port")
     for field in ("thresholdFiveHour", "thresholdSevenDay"):
         integer(config.get(field), 1, 100, field)
@@ -125,7 +128,7 @@ def validate_config(raw, user_home=None):
     integer(config.get("hysteresisPoints"), 0, 49, "hysteresisPoints")
     integer(config.get("maxFailoverAttempts"), 0, 4, "maxFailoverAttempts")
     integer(config.get("maxConcurrentWakeups"), 1, 4, "maxConcurrentWakeups")
-    for field in ("routingEnabled", "schedulingEnabled", "returnAfterReset", "includeModelLimits"):
+    for field in ("routingEnabled", "schedulingEnabled", "onboardingCompleted", "returnAfterReset", "includeModelLimits"):
         boolean(config.get(field), field)
     choice(config.get("mode"), ("auto", "manual"), "mode")
     choice(config.get("fallbackPolicy"), ("priority", "most-headroom"), "fallbackPolicy")
@@ -171,6 +174,7 @@ def validate_config(raw, user_home=None):
         choice(account.get("color"), ("mint", "blue", "violet", "amber", "rose", "slate"), prefix + ".color")
         boolean(account.get("enabled"), prefix + ".enabled")
         boolean(account.get("routeSessions"), prefix + ".routeSessions")
+        boolean(account.get("statusLineEnabled"), prefix + ".statusLineEnabled")
         if integer(account.get("priority"), 0, 1000, prefix + ".priority"):
             priorities.setdefault(account["priority"], []).append(account_id)
         if "configDir" not in account:

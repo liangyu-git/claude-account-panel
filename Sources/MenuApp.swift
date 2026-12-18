@@ -17,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var seenEvents = Set<String>()
     private var receivedFirstState = false
     private var notificationsEnabled = false
+    private var showedSetup = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if CommandLine.arguments.contains("--demo") { loadDemo(into: store) }
@@ -40,7 +41,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         observers.append(NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { [weak self] _ in self?.popover.close() })
         store.onChange = { [weak self] in self?.update() }
         store.start(); update()
-        if CommandLine.arguments.contains("--show") || store.demo { DispatchQueue.main.async { self.show(followMouse: false) } }
+        if store.firstLaunch { showedSetup = true }
+        if CommandLine.arguments.contains("--show") || store.demo || store.firstLaunch { DispatchQueue.main.async { self.show(followMouse: false) } }
     }
     private func screenID(_ screen: NSScreen?) -> NSNumber? { screen?.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber }
     private func targetScreen(followMouse: Bool) -> NSScreen? {
@@ -90,6 +92,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         button.image = p.showStatusIcon ? NSImage(systemSymbolName: "person.2.circle", accessibilityDescription: "Claude Accounts") : nil
         button.image?.isTemplate = true
         guard let state = store.state, store.online else { button.title = " Claude —"; return }
+        if state.onboardingCompleted == false && !showedSetup {
+            showedSetup = true
+            if !popover.isShown { DispatchQueue.main.async { self.show(followMouse: false) } }
+        }
         var labels: [String] = []
         if let active = state.active {
             if p.statusLabel != "none" { labels.append(p.statusLabel == "name" ? String(active.config.name.prefix(16)) : active.config.shortLabel) }

@@ -34,3 +34,14 @@ Public screenshots use deterministic fictional accounts only. Render the actual
 SwiftUI views at normal and Retina scale in light and dark appearance; inspect
 readability and key flows before publishing them. Visual evidence and functional
 verification are recorded separately.
+
+First use follows the existing native design: one opt-in decision at a time,
+an import suggestion before any login/profile change, clear routing scope,
+independent per-account and global wakeup switches, and optional terminal labels.
+The guide can be skipped, resumed and reopened. Fixed footer actions remain
+visible on small displays; content scrolls. Field labels stay visible when
+prefilled, and previews explicitly distinguish unselected settings from results.
+The final summary lists the actual routing scope and terminal choices. Use short
+step transitions, native action feedback and a one-time entrance; reduced motion
+makes these immediate. Light-mode mint controls use a darker shade for readable
+text and button contrast. New installations opt into opening at login.

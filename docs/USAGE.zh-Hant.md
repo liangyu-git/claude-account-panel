@@ -4,7 +4,7 @@
 
 [English](../README.md) · [規則](RULES.md) · [架構與安全](ARCHITECTURE.md) · [開發歷程](DEVELOPMENT-HISTORY.md) · [發布流程](RELEASING.md)
 
-**0.1.0 是可透過 Homebrew 或 DMG／ZIP 安裝的早期預覽版。** 需要 Apple Silicon、macOS 14 以上、官方 Claude Code 與 Homebrew Python 3.13。App 使用 ad hoc 簽章，尚未經 Apple 公證。
+**0.2.0 是可透過 Homebrew 或 DMG／ZIP 安裝的早期預覽版。** 需要 Apple Silicon、macOS 14 以上、官方 Claude Code 與 Homebrew Python 3.13。App 使用 ad hoc 簽章，尚未經 Apple 公證。
 
 <img src="images/accounts-dark.zh-Hant.png" width="500" alt="使用虛構帳號的深色原生面板">
 
@@ -32,18 +32,23 @@ brew install --cask claude-account-panel
 
 較舊的 Homebrew 不需要 trust 指令。信任完成後，也可直接執行 `brew install --cask liangyu-git/tap/claude-account-panel`。
 
-從「應用程式」開啟 Claude Account Panel。[DMG／ZIP 下載](https://github.com/liangyu-git/claude-account-panel/releases/tag/v0.1.0)亦可手動安裝。
+從「應用程式」開啟 Claude Account Panel。[DMG／ZIP 下載](https://github.com/liangyu-git/claude-account-panel/releases/tag/v0.2.0)亦可手動安裝。
 若 macOS 擋住第一次開啟，請先到「系統設定 → 隱私權與安全性 → 強制打開」允許這個 App，再使用 App 或命令列；不要關閉 Gatekeeper 或移除 quarantine。
 
 從原始碼建置的指令見[首頁](../README.zh-Hant.md#開始使用)。
 
 ## 第一次使用
 
+第一次開啟會出現五步教學：匯入、切換／轉送、喚醒、終端機顯示、確認設定。只讀取有限的本機 profile 中繼資料來推薦目錄，不讀憑證檔或鑰匙圈；同意匯入後，直接沿用原目錄，不複製登入或對話，再由官方 Claude Code 確認訂閱登入。建立獨立目錄則使用官方登入流程。
+
+關閉面板會保留上次完成的步驟。「稍後再設定」會進入一般面板，尚未選用的功能維持關閉；右上角「…」可接續或從頭重看。已有匯入帳號的舊使用者保留原選項，可自行開啟教學。新安裝預設不隨登入開啟，直到使用者勾選；既有偏好維持原樣。
+
 1. 新增既有目錄、Claude 預設目錄，或建立新的獨立目錄。新目錄會開啟官方登入；匯入的目錄會同步既有訂閱登入。
 2. 確認帳號身分與用量。API key 登入不會被當成訂閱額度。
 3. 在帳號設定勾選允許共用切換的目錄，再按「啟用轉送」。這些目錄的對話會傳送至目前選取的帳號及其組織；既有其他 gateway／provider 設定若衝突，會保留並提示。
 4. 在規則選擇優先帳號及門檻。預設 5 小時／7 天均為 90%、切回冷卻 30 秒、重新選用緩衝 5 個百分點。
 5. 各別設定喚醒，再依需要開啟全域喚醒排程。
+6. 可選擇個別目錄的狀態列整合。教學會區分「保留既有狀態列」與「新增狀態列」，兩者都不會預先勾選；完成頁會列出轉送範圍、排程總開關與狀態列選擇。
 
 面板會從點擊選單列圖示的螢幕彈出，不可拖曳或拆成獨立視窗，會預留選單列、Dock 與安全範圍。Esc、點外面或再次點圖示可關閉。只關閉面板時，背景服務仍繼續監控與執行排程。
 
@@ -65,6 +70,12 @@ claude-account wake Personal
 claude-account disable
 claude-account uninstall
 ```
+
+## Claude Code 狀態列
+
+到「帳號 → … → 編輯帳號與喚醒 → 帳號」選擇「顯示選取的 profile」。原本沒有狀態列時，只建立 `profile:<帳號顯示名稱>`；已有指令時，私人 adapter 會沿用原指令，保持 stdin、工作目錄與環境不變，不修改原腳本或其他設定。只替換本工具管理的連線文字；原本沒顯示連線時，加上 profile 標籤。刻意留空／隱藏的輸出仍維持隱藏。停用或解除安裝會還原完整的原始 `statusLine` 設定，包含額外欄位；其他工具後來的修改會保留並提示。
+
+標籤跟隨面板為「下一個請求」選用的帳號，回覆中的請求仍使用原帳號。只標示本工具持有的連線；監控模式、不同的有效 `ANTHROPIC_BASE_URL`、忽略使用者設定，或專案另有狀態列時，可能維持原顯示。不會偽造來源環境來影響原腳本的費用判斷。更新標籤不呼叫用量 API 或模型。 Claude Code 決定更新時機；閒置的 session 會在下次呼叫狀態列時更新。本機服務停止更新超過 20 秒後，舊標籤失效；原指令最多執行三秒。支援一般文字狀態列；特殊輸出格式或依賴未公開 shell 行為的腳本，仍需個別相容性驗證。
 
 新增帳號不會自動啟用共用轉送或喚醒，執行 `enable` 前需先在面板勾選各目錄。`export` 會輸出包含名稱、目錄路徑與喚醒訊息的設定，但排除本機控制與轉送識別；分享前請先檢查。帳號名稱需完全符合且無歧義。
 

@@ -7,7 +7,8 @@ in the README.
 
 | Evidence | Scope |
 | --- | --- |
-| Python unittest suite | 95 tests: config/revisions, usage/backoff, rules, storage/rollback, DST/claims, delegated auth, runtime, lifecycle, real loopback transport and isolated service process. |
+| Python unittest suite | 114 tests: config/revisions, usage/backoff, rules, storage/rollback, DST/claims, delegated auth, runtime, lifecycle, real loopback transport, isolated service process, profile discovery, onboarding and terminal integration. |
+| First run and terminal integration | Read-only suggestions never open credential files; import leaves source files in place; setup progress and completion persist. Real subprocesses verify original command/stdin/cwd/ANSI/model/context/cost preservation, blank output, optional creation, ownership conflicts, local switching, stale heartbeat, three-second timeout, corrupt-record retention, combined config/route/status-line rollback and uninstall restoration. |
 | Seeded account simulation | 24,000 transitions across 20 accounts, including quota, auth/provider failure and switching states. |
 | Concurrent settings | 120 serialized store writes and 150 racing manual selection updates with monotonic revisions. |
 | Streaming/control | Concurrent pinned streams, available separate control capacity, definite 401/429 failover, no partial replay, malformed chunk/gzip/Host/Origin/auth rejection. |
@@ -46,7 +47,9 @@ window and content frames matched within the selected screen's usable bounds.
 ## 繁體中文
 
 本機使用 Apple Silicon、macOS 26.0.1 與 Homebrew Python 3.13.18 驗證。
-95 個 Python 測試涵蓋設定、規則、失效／限流、多帳號、串流、程序、排程及還原；
+114 個 Python 測試涵蓋設定、規則、失效／限流、多帳號、串流、程序、排程及還原，
+並加入首次設定、只讀 profile 偵測、原始狀態列委派、空白輸出、第三方變更保留、
+逾時與設定／連線／狀態列一起還原；
 另有 20 帳號共 24,000 次狀態轉換、156 個螢幕定位斷言與 Swift／Python 資料契約。
 
 介面使用虛構資料實際渲染，經獨立視覺與靜態 UX 檢查；不把截圖當成真實操作通過。

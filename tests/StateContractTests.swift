@@ -6,6 +6,7 @@ import Foundation
         let states = try JSONDecoder().decode([PanelState].self, from: data)
         precondition(states.count >= 4)
         precondition(states[0].accounts.isEmpty && states[0].routingBlocked)
+        precondition(states[0].onboardingCompleted == false && states[0].onboardingStep == 0)
         precondition(states[1].accounts.count == 3)
         precondition(states[1].preferences.activeHighlight == "orange")
         precondition(states[2].mode == "manual")
@@ -17,6 +18,7 @@ import Foundation
                 precondition(value["thresholdFiveHour"] != nil)
                 precondition(value["thresholdSevenDay"] != nil)
                 precondition(value["routeSessions"] as? Bool != nil)
+                precondition(value["statusLineEnabled"] as? Bool != nil)
             }
         }
         var gate = ResponseGate()

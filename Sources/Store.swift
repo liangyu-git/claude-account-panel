@@ -10,6 +10,7 @@ final class PanelStore: ObservableObject {
     var demo = false
     var onChange: (() -> Void)?
     let directory = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/ClaudeAccountPanel")
+    let firstLaunch = !FileManager.default.fileExists(atPath: FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/ClaudeAccountPanel/config.json").path)
     private var timer: Timer?
     private var fetching = false
     private var starting = false

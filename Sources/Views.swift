@@ -77,6 +77,7 @@ struct AccountCard: View {
                 if let next = account.nextFetchAt, health == "query-cooldown" {
                     Text(p.text("Next lookup ", "下次查詢 ") + dateLabel(next, p)).font(.system(size: 12)).foregroundStyle(Color.primary.opacity(0.76))
                 }
+                if let detail = account.authError, account.authStatus != "ready" { Text(detail).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
             }
             if !account.config.routeSessions {
                 Button(p.text("Sessions keep their route · set up sharing…", "此目錄維持原連線 · 設定共用轉送…"), action: edit)
@@ -124,11 +125,16 @@ struct PanelView: View {
     @State var tab = "accounts"
     @State private var editing: Account?
     @State private var adding = false
+    @State private var manualGuide = false
+    @State private var guideStart = 0
     var p: Preferences { store.p }
+    var guiding: Bool { manualGuide || (store.demo && tab == "guide") || (!store.demo && (store.state?.onboardingCompleted == false || (store.state == nil && store.firstLaunch))) }
     var body: some View {
         VStack(spacing: 0) {
             header
-            if let state = store.state {
+            if guiding {
+                OnboardingView(store: store, startAt: store.demo ? Int(demoArgument("--step") ?? "0") ?? 0 : manualGuide ? guideStart : store.state?.onboardingStep ?? 0) { target in manualGuide = false; tab = target }
+            } else if let state = store.state {
                 routeSummary(state)
                 Picker(p.text("Section", "分頁"), selection: $tab) {
                     if layout.size.width < 440 {
@@ -170,7 +176,7 @@ struct PanelView: View {
         .onExitCommand(perform: onClose)
         .sheet(item: $editing) { AccountEditor(store: store, account: $0).environmentObject(layout) }
         .sheet(isPresented: $adding) { AddAccountView(store: store).environmentObject(layout) }
-        .alert(p.text("Action did not finish", "操作未完成"), isPresented: Binding(get: { store.error != nil && editing == nil && !adding }, set: { if !$0 { store.error = nil } })) {
+        .alert(p.text("Action did not finish", "操作未完成"), isPresented: Binding(get: { store.error != nil && editing == nil && !adding && !guiding }, set: { if !$0 { store.error = nil } })) {
             Button(p.text("OK", "好")) { store.error = nil }
         } message: { Text(store.error ?? "") }
     }
@@ -181,8 +187,14 @@ struct PanelView: View {
                 Text("Claude Accounts").font(.system(size: 17, weight: .bold, design: .rounded))
             }
             Spacer(minLength: 0)
-            Button { adding = true } label: { Label(p.text("Add", "新增"), systemImage: "person.badge.plus").font(.system(size: 12)) }.help(p.text("Add an account", "新增帳號")).disabled(!store.online)
+            if !guiding {
+                Button { adding = true } label: { Label(p.text("Add", "新增"), systemImage: "person.badge.plus").font(.system(size: 12)) }.help(p.text("Add an account", "新增帳號")).disabled(!store.online)
+            }
             Menu {
+                if let step = store.state?.onboardingStep, step > 0 && step < 4 {
+                    Button(p.text("Continue setup…", "繼續上次的設定…")) { guideStart = step; manualGuide = true }
+                }
+                Button(p.text("Setup & guided tour…", "首次設定與教學…")) { guideStart = 0; manualGuide = true }
                 Button(p.text("Refresh local view", "更新本機畫面")) { store.refresh() }
                 Button(p.text("Open private settings folder", "開啟私人設定資料夾")) { NSWorkspace.shared.open(store.directory) }
                 Button(p.text("Read documentation", "使用說明")) {
@@ -255,6 +267,7 @@ struct PanelView: View {
                         HStack { Text(p.text("SUBSCRIPTION PROFILES", "訂閱帳號")).font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary); Spacer(); Text(p.usageDisplay == "remaining" ? p.text("Remaining", "剩餘用量") : p.text("Used", "已使用")).font(.system(size: 10)).foregroundStyle(.secondary) }
                         ForEach(state.accounts) { account in AccountCard(store: store, account: account, state: state) { editing = account } }
                         Button(p.text("Add another account…", "新增其他帳號…")) { adding = true }.buttonStyle(.borderless)
+                        if state.accounts.count == 1 { Text(p.text("Add a second account to use automatic fallback. You can monitor this account on its own.", "加入第二個帳號後才能自動遞補；目前可單獨監控此帳號。")).font(.callout).foregroundStyle(.secondary) }
                         Text(p.text("Usage polling: every \(state.pollSeconds)s; response headers update sooner. Unknown usage is never spare quota.", "每 \(state.pollSeconds) 秒查詢用量，模型回覆標頭可提早更新。未知用量不視為可用額度。"))
                             .font(.system(size: 10)).foregroundStyle(.secondary)
                     }

@@ -23,7 +23,7 @@ def main():
     assert info['LSMinimumSystemVersion']=='14.0' and info['LSUIElement'] is True
     run('/usr/bin/codesign','--verify','--deep','--strict',str(app))
     assert b'Signature=adhoc' in run('/usr/bin/codesign','-d','--verbose=4',str(app)).stderr
-    required=['panelctl.py','backend.py','cap/runtime.py','cap/transport.py','cap/auth.py','cap/cli.py','cap/lifecycle.py','LICENSE','README.md','README.zh-Hant.md','AppIcon.icns','claude-account']
+    required=['panelctl.py','backend.py','cap/runtime.py','cap/transport.py','cap/auth.py','cap/cli.py','cap/lifecycle.py','cap/discovery.py','cap/statusline.py','cap/statusline_runner.py','LICENSE','README.md','README.zh-Hant.md','AppIcon.icns','claude-account']
     for path in required:assert (app/'Contents/Resources'/path).is_file(),path
     environment=dict(os.environ)
     for key in ('PYTHONDONTWRITEBYTECODE','PYTHONPYCACHEPREFIX'):environment.pop(key,None)

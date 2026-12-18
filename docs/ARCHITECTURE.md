@@ -30,7 +30,30 @@ Network/process waits are outside the global state lock. Background queues, cold
 
 The threat boundary is the current macOS user: another process running as that user can read their private state and control their Claude settings. This is not a multi-user network service. Events contain routing/status codes, not conversation bodies. State may contain local profile paths, account email/organization labels, quota and reset times; exports disclose paths/labels and omit capabilities. The history and packages must be scanned before release.
 
+First-run setup persists completion and the last completed step in validated
+configuration. Discovery is bounded and read-only; importing registers a profile
+without copying credentials or conversation files. Routing, scheduling,
+per-profile terminal labels and opening at login remain separate choices.
+
+Optional status-line adapters live in private state outside the app bundle.
+Ownership records preserve the original `statusLine` object. The adapter executes
+the existing command with unchanged stdin/cwd/environment, then rewrites owned
+endpoint text or appends a profile label. Display snapshots contain a name and
+route hashes, never relay capabilities. Heartbeats expire stale snapshots;
+original commands have bounded execution. Edits preflight destinations and
+attempt rollback of both terminal and routing fields on failed config commits.
+Startup reconciles leftover owned wrappers against saved consent; uninstall
+restores them. Persistent I/O failures require keeping recovery records and
+retrying; multiple files are not one atomic filesystem transaction.
+
 ## 繁體中文
+
+首次設定的進度與完成狀態會通過設定驗證後儲存。偵測只讀取有限的本機中繼
+資料；匯入沿用原目錄，不複製登入或對話。轉送、排程、狀態列與登入啟動各自選用。
+狀態列 adapter 放在私人資料夾，保留原指令、stdin、工作目錄與環境，只改持有的
+連線文字或加上 profile 標籤；顯示快照只有名稱與連線雜湊，不含轉送權限值。
+服務狀態有到期時間，原指令有執行上限；設定失敗會嘗試一起還原狀態列與路由。
+持續 I/O 失敗時需保留私人復原資料並重試，不宣稱多個檔案是單一原子交易。
 
 SwiftUI 只讀本機快取，不接觸憑證。背景服務把短控制請求與長串流分到不同、有限併發的 loopback listener，避免串流佔滿後無法切換帳號。控制與轉送識別獨立，只接受正確 Host 與非瀏覽器來源。
 

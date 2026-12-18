@@ -110,3 +110,23 @@ isolated-process readiness budget also accommodates slower hosted filesystems.
 ## Homebrew publication
 
 The maintainer then requested direct Homebrew installation. The owner-scoped release workflow built v0.1.0; its downloaded draft assets were verified before publishing the public prerelease. The exact release cask was added to the existing `liangyu-git/homebrew-tap`, and the bilingual README and guides were changed to lead with Homebrew installation. Anonymous download/checksum and actual isolated Homebrew install/uninstall checks passed, including synthetic route restoration, conversation retention and scheduler/job cleanup. Quarantine was retained; interactive first-launch approval, clean-machine/provider and accessibility checks remain open. See [verification](VERIFICATION.md) for the scope and tool limitations.
+
+## Guided setup and terminal labels
+
+The next request shifted the focus to the first user's experience: offer the
+existing login with consent, explain rules and independent wakeups, and optionally
+replace an owned relay address with a readable profile label while preserving
+terminal customization. A five-step native guide now persists progress and
+supports skipping, resuming and review. Read-only profile suggestions do not
+open credential files; registering a profile leaves its login/history in place.
+New installs opt into opening at login, routing, scheduling and terminal changes
+separately; existing preferences remain intact.
+
+An ownership-checked private adapter delegates to the existing status-line command
+without changing its script, stdin, cwd or environment. Local hashed-route display
+snapshots follow selection without API polling. Tests cover blank output, ANSI,
+concurrent edits, bounded execution, stale service state, failed writes, original
+setting retention and uninstall. Independent visual/static UX reviews found
+ambiguous previews, an unlabeled name field and separated routing scope; those
+were corrected before packaging. Native screenshot evidence and backend tests
+remain distinct from pending clean-machine/provider and interactive UI checks.

@@ -4,7 +4,7 @@ A native macOS menu-bar panel for Claude Code subscription profiles: usage, inde
 
 [繁體中文](../README.zh-Hant.md) · [Rules](RULES.md) · [Architecture & security](ARCHITECTURE.md) · [Development history](DEVELOPMENT-HISTORY.md) · [Releasing](RELEASING.md)
 
-**0.1.0 is an early preview available through Homebrew and versioned DMG/ZIP downloads.** Apple Silicon, macOS 14+, official Claude Code, and Homebrew Python 3.13 are required. The preview is ad hoc signed, without Apple notarization.
+**0.2.0 is an early preview available through Homebrew and versioned DMG/ZIP downloads.** Apple Silicon, macOS 14+, official Claude Code, and Homebrew Python 3.13 are required. The preview is ad hoc signed, without Apple notarization.
 
 ![Native panel with fictional subscription profiles](images/accounts-light.png)
 
@@ -32,18 +32,23 @@ brew install --cask claude-account-panel
 
 Older Homebrew versions do not need the trust command. Once the tap is trusted, `brew install --cask liangyu-git/tap/claude-account-panel` also works directly.
 
-Open Claude Account Panel from Applications. [DMG/ZIP downloads](https://github.com/liangyu-git/claude-account-panel/releases/tag/v0.1.0) are also available.
+Open Claude Account Panel from Applications. [DMG/ZIP downloads](https://github.com/liangyu-git/claude-account-panel/releases/tag/v0.2.0) are also available.
 If macOS blocks the first launch, use **System Settings → Privacy & Security → Open Anyway** for this app before using the app or its command line. Do not disable Gatekeeper or remove quarantine.
 
 Source-build commands are on the [front page](../README.md#get-started).
 
 ## First use
 
+The first launch opens a five-step guide: import, switching/routing, wakeups, terminal display and a saved-settings summary. Local suggestions only inspect bounded profile metadata; no credential file or Keychain entry is read. Import is opt-in and registers the existing directory in place. Official Claude Code verifies the subscription after import. New separate profiles use official sign-in.
+
+Closing the panel preserves the last completed step. **Finish later** enters the normal panel without enabling untouched options; the **…** menu can resume or restart the guide. Existing installations with imported accounts keep their choices and can open the guide from that menu. Open at login is off for new installs until selected; existing preferences are preserved.
+
 1. Add an existing profile, the default Claude profile, or a new separate profile. New profiles open official Claude sign-in. Imported profiles synchronize their existing subscription login.
 2. Review each account's usage and identity. An API key login cannot become subscription quota.
 3. In the profile editor, opt in the directories whose sessions may use the panel's shared selection, then choose **Enable routing**. Conversations from those directories will be sent through the selected account and its organization. Other providers/gateways are reported as a conflict and preserved.
 4. Choose the preferred account and thresholds under Rules. The defaults are 90% for both windows, a 30-second return cooldown and 5-point re-entry margin.
 5. Configure wakeups separately, then enable the global wakeup scheduler when wanted.
+6. Optionally opt in each profile's terminal integration. The guide distinguishes an existing status line from adding a new one, and leaves both choices off by default. The final screen lists routing scope, scheduler status and terminal changes.
 
 The panel is a non-detachable native popover on the display where you click its menu-bar icon. Escape, an outside click or another click on the icon dismisses it. It adapts to the display's menu bar, Dock and safe area. Background monitoring and scheduling continue when you quit only the panel.
 
@@ -69,6 +74,12 @@ claude-account uninstall
 Adding a profile does not enable shared routing or wakeups. Set per-profile routing consent in the panel before `enable`. `export` prints settings, including labels, profile paths and wakeup prompts, but excludes local control/relay capabilities. Review exports before sharing. Account names are exact and must be unambiguous.
 
 Shared selection applies to Claude Code sessions that load the managed `ANTHROPIC_BASE_URL`. Safe mode, ignored user settings, project/environment authentication overrides, remote SSH hosts, Desktop and web clients can have different routes. The controller checks the calling subscription identity; it does not silently charge API-key requests to a subscription. Restart a session if your installed Claude Code version does not hot-reload the setting.
+
+## Claude Code status line
+
+In **Accounts → … → Edit profile & wakeup → Profile**, choose **Show the selected profile**. With no existing status line, this creates only a `profile:<account display name>` label. With an existing command, a private adapter delegates to that exact command with its stdin, working directory and environment preserved. Its script file and other settings stay intact. Owned connection text is replaced; if it has no connection segment, the profile label is appended. Intentionally blank/hidden output remains hidden. Disabling or uninstalling restores the exact original `statusLine` object, including extra fields. Later changes by another tool are preserved and reported instead of overwritten.
+
+The label follows the panel's selection for the next request. Replies already streaming retain the account they started with. It appears only for this app's owned route; monitoring, a different effective `ANTHROPIC_BASE_URL`, ignored user settings or a project status-line override can leave the original display in place. Source settings are never spoofed to influence another status-line script's billing logic. No usage API or model is called for a label update. Claude Code controls when to redraw; idle sessions update on their next status-line invocation. A local display heartbeat expires after 20 seconds without service updates, and an existing command is bounded to three seconds. Status-line scripts should render a text line; arbitrary formats and scripts depending on undocumented shell behavior need separate compatibility checks.
 
 ## Data and uninstall
 

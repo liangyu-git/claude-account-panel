@@ -10,6 +10,7 @@ import time
 from .service import data_directory
 from .storage import SettingsRoutes, StorageConflict, atomic_json, file_lock, owned_regular_file, private_directory
 from .config_store import ConfigurationStore
+from .statusline import StatusLines
 from . import plists
 
 SERVICE_LABEL = "io.github.liangyu-git.claude-account-panel.service"
@@ -111,6 +112,7 @@ def _uninstall():
                     routes=SettingsRoutes(directory)
                     routes.recover_incomplete_transaction()
                     routes.restore()
+                    StatusLines(directory, Path.home()).reconcile([])
                     store=ConfigurationStore(directory)
                     store.update(lambda c:c.update(routingEnabled=False,schedulingEnabled=False))
                 break

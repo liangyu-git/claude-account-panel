@@ -5,7 +5,7 @@ struct Preferences: Codable, Equatable {
     var appearance = "system", accent = "mint", activeHighlight = "orange", language = "system"
     var density = "comfortable", usageDisplay = "used", statusLabel = "short"
     var statusMetrics = ["five_hour"]
-    var showStatusIcon = true, showResetCountdown = false, reducedMotion = false, launchAtLogin = true
+    var showStatusIcon = true, showResetCountdown = false, reducedMotion = false, launchAtLogin = false
     var panelWidth = 500, panelMaxHeight = 720
     var notifications = ["switch": false, "authFailure": false, "wakeupFailure": false]
     var payload: [String: Any] { (try? JSONSerialization.jsonObject(with: JSONEncoder().encode(self))) as? [String: Any] ?? [:] }
@@ -39,6 +39,7 @@ struct AccountConfig: Codable, Identifiable {
     var id: String, name: String, shortLabel: String, color: String
     var configDir: String?
     var enabled: Bool, routeSessions: Bool
+    var statusLineEnabled: Bool?
     var priority: Int
     var thresholdFiveHour: Int?, thresholdSevenDay: Int?
     var wakeup: WakeupConfig
@@ -47,6 +48,7 @@ struct AccountConfig: Codable, Identifiable {
         value["configDir"] = configDir.map { $0 as Any } ?? NSNull()
         value["thresholdFiveHour"] = thresholdFiveHour.map { $0 as Any } ?? NSNull()
         value["thresholdSevenDay"] = thresholdSevenDay.map { $0 as Any } ?? NSNull()
+        value["statusLineEnabled"] = statusLineEnabled ?? false
         return value
     }
 }
@@ -91,6 +93,11 @@ struct Account: Decodable, Identifiable {
 }
 struct PanelEvent: Identifiable, Decodable { var id: String; var time: Double; var kind: String; var message: String; var accountId: String? }
 struct PanelWarning: Decodable { var field: String; var code: String; var message: String }
+struct DiscoveredProfile: Decodable, Identifiable {
+    var id: String, name: String, source: String
+    var configDir: String?, email: String?
+    var imported: Bool, hasStatusLine: Bool
+}
 struct PanelState: Decodable {
     var revision: Int, sequence: Int
     var serviceId: String
@@ -100,6 +107,9 @@ struct PanelState: Decodable {
     var returnAfterReset: Bool, includeModelLimits: Bool
     var fallbackPolicy: String, unknownUsagePolicy: String
     var routingEnabled: Bool, routingBlocked: Bool, schedulingEnabled: Bool, restorePending: Bool
+    var onboardingCompleted: Bool?, statusLineError: Bool?
+    var onboardingStep: Int?
+    var discoveredProfiles: [DiscoveredProfile]?
     var preferences: Preferences
     var accounts: [Account], events: [PanelEvent], warnings: [PanelWarning]
     var inflight: Int, observedSessions: Int
@@ -138,6 +148,8 @@ func ageLabel(_ timestamp: Double, _ p: Preferences) -> String {
 func statusLabel(_ value: String, _ p: Preferences) -> String {
     switch value {
     case "ready": return p.text("Ready", "可使用")
+    case "login-required": return p.text("Sign in with official Claude Code", "請以官方 Claude Code 登入訂閱帳號")
+    case "sync-paused", "sync-failed", "profile-verification-expired": return p.text("Login sync paused; choose Sync login to retry", "登入同步已暫停，請按「同步登入」重試")
     case "disabled": return p.text("Disabled", "已停用")
     case "query-cooldown": return p.text("Usage lookup cooling down", "用量查詢暫時限流")
     case "query-unavailable": return p.text("Usage lookup unavailable", "用量查詢暫時無法使用")

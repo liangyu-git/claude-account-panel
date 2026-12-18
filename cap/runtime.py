@@ -16,6 +16,8 @@ import time
 from .auth import AuthBroker, AuthError, clean_environment, profile_identity, stop_process
 from .config_store import ConfigurationStore, RevisionConflict
 from .configuration import new_account
+from .discovery import discover_profiles
+from .statusline import StatusLines
 from .rules import RuleState, account_status, apply_decision, combined_usage, decide, effective_account, observe, principal_key
 from .scheduling import WakeupClaims, due_slot
 from .storage import SettingsRoutes, StorageConflict, atomic_json, private_directory, read_json
@@ -66,7 +68,7 @@ def fetch_usage(token):
     connection = http.client.HTTPSConnection("api.anthropic.com", timeout=20)
     try:
         connection.request("GET", "/api/oauth/usage", headers={"Authorization": "Bearer " + token,
-            "anthropic-beta": "oauth-2025-04-20", "Accept": "application/json", "User-Agent": "ClaudeAccountPanel/0.1.0"})
+            "anthropic-beta": "oauth-2025-04-20", "Accept": "application/json", "User-Agent": "ClaudeAccountPanel/0.2.0"})
         response = connection.getresponse()
         body = response.read(1024 * 1024 + 1)
         if len(body) > 1024 * 1024: raise ValueError("Oversized usage response.")
@@ -85,6 +87,10 @@ class Runtime:
         self.edits = threading.Lock()
         self.stopping = threading.Event()
         self.routes = SettingsRoutes(self.directory, self.home)
+        self.statuslines = StatusLines(self.directory, self.home)
+        self.statusline_error = False
+        self.discovery_environment = {} if user_home is not None else None
+        self.discovered_profiles = discover_profiles(self.home, self.discovery_environment)
         self.claims = WakeupClaims(self.directory)
         recovered = self.routes.recover_incomplete_transaction()
         persisted = read_json(self.directory / "runtime-state.json", {})
@@ -148,6 +154,8 @@ class Runtime:
             self._event_locked("switch", decision.reason, decision.account_id)
             self._persist_locked()
         self.last_decision = decision
+        try: self.statuslines.display(self.config, decision, self.route_url, now)
+        except (OSError, ValueError): self.statusline_error = True
         self.sequence += 1
         return decision
 
@@ -200,25 +208,39 @@ class Runtime:
             self.config = self.settings.update(lambda c: c.update(routingEnabled=False))
             try: self.routes.restore()
             except (OSError, ValueError): self.restore_error = True
+        try: self.statuslines.reconcile([a for a in self.config['accounts'] if a['statusLineEnabled']])
+        except (OSError, ValueError): self.statusline_error = True
+        self._decide_locked()
         atomic_json(self.directory / "connection.json", {"port": control, "relayPort": relay, "controlToken": self.config["controlToken"], "pid": os.getpid(), "serviceId":self.service_id})
 
     def _routes_before_commit(self, current, candidate):
         old, new = self._routed(current), self._routed(candidate)
         signature = lambda rows: {(a["id"], a["configDir"]) for a in rows}
-        if signature(old) == signature(new): return None
+        old_lines = [a for a in current['accounts'] if a['statusLineEnabled']]
+        new_lines = [a for a in candidate['accounts'] if a['statusLineEnabled']]
+        if signature(old) == signature(new) and signature(old_lines) == signature(new_lines): return None
         # Preflight the complete target before replacing any profile's gateway.
         for account in new: self.routes._plan(account, self.route_url(account))
+        self.statuslines.preflight(new_lines)
         removed = [a for a in old if (a["id"], a["configDir"]) not in signature(new)]
+        def undo():
+            pending = False
+            for operation in (lambda: self.statuslines.reconcile(old_lines),
+                              lambda: self.routes.restore([a for a in new if (a['id'], a['configDir']) not in signature(old)]),
+                              lambda: self.routes.apply(old, self.route_url)):
+                try: operation()
+                except (OSError, ValueError): pending = True
+            if pending:
+                self.restore_error = True
+                raise StorageConflict('Some settings could not be restored. Keep the private app data and retry before uninstalling.')
         try:
             self.routes.apply(new, self.route_url)
             self.routes.restore(removed)
+            self.statuslines.reconcile(new_lines)
+            self.statusline_error = False
         except Exception:
-            self.routes.restore([a for a in new if (a["id"], a["configDir"]) not in signature(old)])
-            self.routes.apply(old, self.route_url)
+            undo()
             raise
-        def undo():
-            self.routes.restore([a for a in new if (a["id"], a["configDir"]) not in signature(old)])
-            self.routes.apply(old, self.route_url)
         return undo
 
     def _commit(self, mutate, revision):
@@ -246,6 +268,9 @@ class Runtime:
         if not isinstance(body, dict) or not isinstance(body.get("action"), str): raise ValueError("Choose a valid action.")
         action = body["action"]
         account_id = body.get("accountId")
+        if action == 'discover-profiles':
+            self.discovered_profiles = discover_profiles(self.home, self.discovery_environment)
+            return self.public_state()
         if action in ("refresh", "authorize", "accept-identity", "wakeup", "login"):
             with self.lock:
                 rows = [self._account_locked(account_id)] if account_id else copy.deepcopy(self.config["accounts"])
@@ -482,7 +507,9 @@ class Runtime:
             state.update(activeAccount=decision.account_id, lastDecision=decision.reason, routingBlocked=decision.blocked,
                 events=copy.deepcopy(self.events), inflight=self.inflight, observedSessions=len(self.sessions),
                 updatedAt=self.clock(), sequence=self.sequence, serviceId=self.service_id, refreshing=any(s.get("queryRunning") for s in self.snapshots.values()),
-                restorePending=self.restore_error, warnings=[w.as_dict() for w in self.settings.warnings])
+                restorePending=self.restore_error, statusLineError=self.statusline_error,
+                discoveredProfiles=[{**p, 'imported': any((a['configDir'] or str(self.home / '.claude')) == (p['configDir'] or str(self.home / '.claude')) for a in self.config['accounts'])} for p in self.discovered_profiles],
+                warnings=[w.as_dict() for w in self.settings.warnings])
             return state
 
     def start(self):
@@ -494,6 +521,7 @@ class Runtime:
                 with self.lock:
                     accounts = copy.deepcopy(self.config["accounts"])
                     scheduling = self.config["schedulingEnabled"]
+                    self._decide_locked()
                 for account in accounts:
                     if not account["enabled"]: continue
                     with self.lock:
@@ -512,6 +540,8 @@ class Runtime:
 
     def close(self, restore=True):
         self.stopping.set()
+        try: self.statuslines.display(self.config, self.last_decision, self.route_url, self.clock(), online=False)
+        except (OSError, ValueError): pass
         if hasattr(self.broker, "close"): self.broker.close()
         with self.lock: processes = list(self.processes)
         for process in processes: stop_process(process)
