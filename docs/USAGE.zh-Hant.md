@@ -24,13 +24,16 @@
 先安裝[官方 Claude Code](https://code.claude.com/docs/en/setup)。需要 Apple Silicon 與 macOS 14 以上；Python 由 Homebrew 自動安裝：
 
 ```sh
-brew install --cask liangyu-git/tap/claude-account-panel
+brew tap liangyu-git/tap
+# 僅 Homebrew 7 以上，執行一次：
+brew trust --cask liangyu-git/tap/claude-account-panel
+brew install --cask claude-account-panel
 ```
 
-Homebrew 7 以上首次安裝前需先執行 `brew trust --cask liangyu-git/tap/claude-account-panel`。其他版本不需要 trust 指令。
+較舊的 Homebrew 不需要 trust 指令。信任完成後，也可直接執行 `brew install --cask liangyu-git/tap/claude-account-panel`。
 
 從「應用程式」開啟 Claude Account Panel。[DMG／ZIP 下載](https://github.com/liangyu-git/claude-account-panel/releases/tag/v0.1.0)亦可手動安裝。
-若 macOS 擋住第一次開啟，請到「系統設定 → 隱私權與安全性 → 強制打開」允許這個 App；不要關閉 Gatekeeper 或移除 quarantine。
+若 macOS 擋住第一次開啟，請先到「系統設定 → 隱私權與安全性 → 強制打開」允許這個 App，再使用 App 或命令列；不要關閉 Gatekeeper 或移除 quarantine。
 
 從原始碼建置的指令見[首頁](../README.zh-Hant.md#開始使用)。
 

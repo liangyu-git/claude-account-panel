@@ -24,13 +24,16 @@ This is an independent tool. Authentication is delegated to official Claude Code
 Install [official Claude Code](https://code.claude.com/docs/en/setup) first. Requires Apple Silicon and macOS 14+; Homebrew installs Python automatically:
 
 ```sh
-brew install --cask liangyu-git/tap/claude-account-panel
+brew tap liangyu-git/tap
+# Homebrew 7+ only, once:
+brew trust --cask liangyu-git/tap/claude-account-panel
+brew install --cask claude-account-panel
 ```
 
-Homebrew 7+ requires `brew trust --cask liangyu-git/tap/claude-account-panel` once before installation. Older versions do not need the trust command.
+Older Homebrew versions do not need the trust command. Once the tap is trusted, `brew install --cask liangyu-git/tap/claude-account-panel` also works directly.
 
 Open Claude Account Panel from Applications. [DMG/ZIP downloads](https://github.com/liangyu-git/claude-account-panel/releases/tag/v0.1.0) are also available.
-If macOS blocks the first launch, use **System Settings → Privacy & Security → Open Anyway** for this app. Do not disable Gatekeeper or remove quarantine.
+If macOS blocks the first launch, use **System Settings → Privacy & Security → Open Anyway** for this app before using the app or its command line. Do not disable Gatekeeper or remove quarantine.
 
 Source-build commands are on the [front page](../README.md#get-started).
 

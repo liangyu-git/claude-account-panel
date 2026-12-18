@@ -13,6 +13,7 @@ in the README.
 | Streaming/control | Concurrent pinned streams, available separate control capacity, definite 401/429 failover, no partial replay, malformed chunk/gzip/Host/Origin/auth rejection. |
 | Process/lifecycle | Fake CLI timeout/group cleanup, paused repeated auth failure, manual/scheduled wakeup overlap, literal prompt arguments, restore-before-uninstall and failed-restore retention. |
 | Packaged lifecycle smoke | Actual bundled Python helper started an empty LaunchAgent service, authenticated state read succeeded, uninstall removed the job, and only the test-created empty state was cleaned. Zero imported profiles/model requests; the working prototype was untouched. |
+| Published Homebrew lifecycle | v0.1.0 downloaded anonymously with matching SHA256; the cask exactly matched the release asset. Actual `brew install --cask --appdir=<isolated test directory>` and `brew uninstall --cask` succeeded. Bundled Python helper reported 0.1.0; installed ARM64 app signature remained valid. Authenticated service state succeeded with `/usr/bin/false` as the Claude executable. Uninstall restored an owned synthetic route, retained synthetic conversation/settings and recovery records, disabled scheduling and removed public jobs/app/CLI link. Only test-created state was cleaned. |
 | Swift placement | 156 assertions across horizontal, vertical, negative-origin and short displays. |
 | Swift/Python contract | Empty, ready, manual and changed-identity states decode; null configuration fields survive encoding; old service responses cannot replace a restarted service's state. |
 | UI evidence | Actual fictional SwiftUI light/dark 1x/2x, 500×603 and 360×500, account/rule/preferences/add/profile/wakeup forms; independent visual and static UX review. See [UI review](UI-REVIEW.md). |
@@ -23,6 +24,14 @@ in the README.
 Commands are in the README and release guide. Tests use fake identities, fake
 credentials, a fake CLI and loopback upstreams. They do not consume real model
 quota. No direct Keychain or real model call is part of the test suite.
+
+The Homebrew lifecycle test preserved quarantine. macOS rejected the unapproved
+ad hoc app and killed its shell CLI before execution; no first-launch approval
+or GUI interaction was performed. The bundled helper was exercised through the
+same explicit Homebrew Python used by the cask's uninstall hook. Local
+`brew fetch` and cask style passed. `brew audit --cask --online` could not run
+because Homebrew rejected this Mac's outdated Command Line Tools; no system
+developer tools were modified.
 
 UI screenshots and static reviews do not establish task completion through real
 mouse/keyboard interaction. A clean-machine Homebrew install from a published
@@ -42,7 +51,12 @@ window and content frames matched within the selected screen's usable bounds.
 
 介面使用虛構資料實際渲染，經獨立視覺與靜態 UX 檢查；不把截圖當成真實操作通過。
 測試沒有執行真實模型或讀取鑰匙圈。安裝包需通過簽章、資源、雜湊、cask、唯讀 DMG
-與完整歷史／個資掃描。真正乾淨機器從公開 Homebrew 安裝、官方登入／真實對話、通知
+與完整歷史／個資掃描。公開 v0.1.0 已通過匿名下載／SHA256、實際 Homebrew 隔離安裝與
+移除；已驗證合成連線設定還原、對話保留、排程停用及背景工作移除，沒有真實模型請求。
+測試保留 quarantine；尚未允許首次開啟的 App／shell CLI 被 macOS 擋住，生命週期透過
+cask 同樣使用的 Homebrew Python 驗證。`brew fetch` 與 style 通過；本機 online audit
+因 Command Line Tools 過舊而無法執行，沒有修改系統開發工具。
+真正乾淨機器從公開 Homebrew 安裝、官方登入／真實對話、通知
 授權及互動無障礙／多螢幕走查，仍屬發布前人工 smoke test。
 
 原始碼、版本化預覽安裝包及 Homebrew cask 均會分別驗證與發布。私人原型維持獨立；已安裝的 1.0.5 頂端背景修正

@@ -106,3 +106,7 @@ A remote cold-start check subsequently timed out. The loopback listener was
 changed to bind without HTTPServer's unnecessary reverse-hostname lookup, and a
 regression check forbids DNS resolution during local listener construction. The
 isolated-process readiness budget also accommodates slower hosted filesystems.
+
+## Homebrew publication
+
+The maintainer then requested direct Homebrew installation. The owner-scoped release workflow built v0.1.0; its downloaded draft assets were verified before publishing the public prerelease. The exact release cask was added to the existing `liangyu-git/homebrew-tap`, and the bilingual README and guides were changed to lead with Homebrew installation. Anonymous download/checksum and actual isolated Homebrew install/uninstall checks passed, including synthetic route restoration, conversation retention and scheduler/job cleanup. Quarantine was retained; interactive first-launch approval, clean-machine/provider and accessibility checks remain open. See [verification](VERIFICATION.md) for the scope and tool limitations.
