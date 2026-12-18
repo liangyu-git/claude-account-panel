@@ -35,6 +35,10 @@ or workstation screenshots were imported.
 - 1.0.2: explicit multi-display positioning, adaptive height, and a draggable panel.
 - 1.0.3: user feedback restored a non-detachable native menu popover; usage-query
   HTTP 429 messaging was distinguished from inference quota exhaustion.
+- 1.0.4: the active account gained a full orange surface and high-contrast badge.
+- 1.0.5: removed the nested rounded background on macOS 26. The content background
+  now fills the native popover, including the chevron, and AppKit alone clips the
+  outer shape. This avoids the translucent strip above the header.
 
 Private 1.0.x iteration labels were never public releases. The portable public
 preview starts at 0.1.0. Later commits record the actual hardening and packaging

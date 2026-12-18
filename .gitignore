@@ -14,3 +14,5 @@ connection.json
 .credentials.json
 runtime-state.json
 route-backups.json
+
+.oil-ui/

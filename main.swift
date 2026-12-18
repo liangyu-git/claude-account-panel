@@ -536,8 +536,8 @@ struct PanelView: View {
                 }.frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .background(Color(nsColor: .windowBackgroundColor))
-            .clipShape(RoundedRectangle(cornerRadius: 14))
+            // Let NSPopover own the outer clipping; fill its chevron and border region too.
+            .background(Color(nsColor: .windowBackgroundColor).ignoresSafeArea())
             .onExitCommand(perform: onClose)
             .sheet(item: $editing) { AccountEditor(store: store, account: $0) }
             .sheet(isPresented: $adding) {
@@ -596,6 +596,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         anchorWindow.contentView = NSView(frame: NSRect(x: 0, y: 0, width: 2, height: 1))
         let hosting = NSHostingController(rootView: PanelView(store: store, onClose: { [weak self] in self?.hidePopover() }).environmentObject(layout))
         hosting.sizingOptions = []
+        popover.hasFullSizeContent = true
         popover.contentViewController = hosting
         popover.behavior = .transient
         popover.animates = true
@@ -686,6 +687,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         }
         let details: [String: Any] = [
             "presentation": "native-menu-popover", "detachable": false,
+            "fullSizeContent": popover.hasFullSizeContent, "backgroundMode": "single-native-clipped-surface",
             "source": presentationSource, "visible": popover.isShown,
             "targetDisplay": screenID(screen)?.intValue ?? -1,
             "actualDisplay": lastActualDisplay?.intValue ?? -1,

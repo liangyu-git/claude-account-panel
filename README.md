@@ -98,4 +98,6 @@ swiftc PanelPlacement.swift tests/PanelPlacementTests.swift -o /private/tmp/clau
 
 1.0.4 依使用偏好加強使用中帳號：整張卡片改為橘色底、橘色外框與高對比使用中標籤。
 
+1.0.5 修正 macOS 26 頂端多出半透明背景的雙層外觀：背景延伸到原生彈出範圍，外圍圓角與箭頭統一由 NSPopover 裁切。
+
 官方參考：[多帳號登入](https://code.claude.com/docs/en/authentication#log-in-with-multiple-accounts)、[設定熱載入](https://code.claude.com/docs/en/settings#when-edits-take-effect)、[訂閱與轉送](https://code.claude.com/docs/en/llm-gateway#subscriptions-and-gateways)、[轉送協定](https://code.claude.com/docs/en/llm-gateway-protocol)。
