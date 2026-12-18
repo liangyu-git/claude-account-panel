@@ -7,7 +7,7 @@ mkdir -p "$PANEL_BUNDLE/Contents/MacOS" "$PANEL_BUNDLE/Contents/Resources" "$PAN
 swiftc -swift-version 5 -O -target arm64-apple-macosx14.0 \
   -module-cache-path "$PANEL_BUILD_DIR/module-cache" \
   -framework AppKit -framework SwiftUI \
-  "$PANEL_SOURCE_DIR/main.swift" -o "$PANEL_BUNDLE/Contents/MacOS/ClaudeAccountPanel"
+  "$PANEL_SOURCE_DIR/PanelPlacement.swift" "$PANEL_SOURCE_DIR/main.swift" -o "$PANEL_BUNDLE/Contents/MacOS/ClaudeAccountPanel"
 python3 - "$PANEL_BUNDLE" <<'PY'
 from pathlib import Path
 import plistlib
@@ -17,7 +17,7 @@ data = {
  'CFBundleIdentifier': 'local.example.claude-account-panel',
  'CFBundleName': 'Claude Accounts', 'CFBundleDisplayName': 'Claude Account Panel',
  'CFBundleExecutable': 'ClaudeAccountPanel', 'CFBundlePackageType': 'APPL',
- 'CFBundleShortVersionString': '1.0.1', 'CFBundleVersion': '2',
+ 'CFBundleShortVersionString': '1.0.2', 'CFBundleVersion': '3',
  'LSMinimumSystemVersion': '14.0', 'LSUIElement': True,
  'NSHighResolutionCapable': True,
 }

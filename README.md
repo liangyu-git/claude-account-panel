@@ -17,6 +17,8 @@ claude-account wake personal
 
 選單列 `P` 代表 personal、`B` 代表 work；後方百分比是該帳號 5 小時額度。`⏸` 代表手動指定，會維持到恢復自動。點圖示可查看兩個時段、實際 reset 時間、帳號狀態與切換紀錄。
 
+面板會在**點擊選單列圖示的螢幕**展開；從 `claude-account open` 開啟時使用目前作用中的螢幕。高度會依該螢幕的可用範圍縮小，避開選單列、Dock 與相機凹槽，內容可捲動。拖曳上方把手可以移動面板；按 Esc、右上角關閉、再次點同螢幕圖示，或點面板外即可收起。從另一個螢幕點圖示會將面板移到該螢幕。
+
 原本的 `claude`、`claude-personal`、`claude-work` 都可照常啟動。這些指令保留各自的登入、設定、對話存放位置；啟用全域切換後，**實際模型請求使用面板選中的帳號**。CLI 原本顯示的登入名稱仍是啟動設定目錄的帳號，實際轉送帳號以本面板與紀錄為準。
 
 「新增帳號並登入」會建立獨立設定目錄並開啟官方瀏覽器登入。請在瀏覽器選對帳號；重新登入、同步登入狀態、移除管理都在帳號卡片的選單。移除管理不刪除登入、對話或資料夾。
@@ -80,10 +82,14 @@ python3 -m unittest test_backend -v
 python3 probe_reload.py
 python3 probe_delegated_auth.py
 bash build.sh
+swiftc PanelPlacement.swift tests/PanelPlacementTests.swift -o /private/tmp/claude-panel-placement-tests
+/private/tmp/claude-panel-placement-tests
 ```
 
 測試涵蓋門檻、不同時段、資料過期、reset 確認、手動固定、個別覆寫、私有控制介面、metadata 範圍、gzip、串流即時傳送與 429 備援。
 
 1.0.1 移除 1.0.0 的直接鑰匙圈讀取。1.0.0 曾造成重複系統授權視窗；升級後改由官方 CLI 同步，並增加同步失敗停止重試的驗證。
+
+1.0.2 修正多螢幕與頂端裁切：改用可拖曳、可關閉的原生面板，開啟時依目標螢幕計算位置與大小，並避免主動切換 app 焦點導致選單列換螢幕。`panel-layout.json` 只記錄本面板的螢幕與視窗尺寸，供定位問題診斷。
 
 官方參考：[多帳號登入](https://code.claude.com/docs/en/authentication#log-in-with-multiple-accounts)、[設定熱載入](https://code.claude.com/docs/en/settings#when-edits-take-effect)、[訂閱與轉送](https://code.claude.com/docs/en/llm-gateway#subscriptions-and-gateways)、[轉送協定](https://code.claude.com/docs/en/llm-gateway-protocol)。
