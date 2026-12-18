@@ -17,7 +17,7 @@ data = {
  'CFBundleIdentifier': 'local.example.claude-account-panel',
  'CFBundleName': 'Claude Accounts', 'CFBundleDisplayName': 'Claude Account Panel',
  'CFBundleExecutable': 'ClaudeAccountPanel', 'CFBundlePackageType': 'APPL',
- 'CFBundleShortVersionString': '1.0.3', 'CFBundleVersion': '4',
+ 'CFBundleShortVersionString': '1.0.4', 'CFBundleVersion': '5',
  'LSMinimumSystemVersion': '14.0', 'LSUIElement': True,
  'NSHighResolutionCapable': True,
 }

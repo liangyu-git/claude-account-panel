@@ -205,6 +205,7 @@ struct WindowRow: View {
 }
 
 struct AccountCard: View {
+    @Environment(\.colorScheme) private var colorScheme
     @ObservedObject var store: PanelStore
     let account: AccountRecord
     let state: PanelState
@@ -214,11 +215,15 @@ struct AccountCard: View {
         VStack(alignment: .leading, spacing: 13) {
             HStack(alignment: .top, spacing: 9) {
                 Image(systemName: selected ? "person.crop.circle.fill.badge.checkmark" : "person.crop.circle")
-                    .font(.title2).foregroundStyle(selected ? Color.accentColor : .secondary)
+                    .font(.title2).foregroundStyle(selected ? Color.orange : .secondary)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack {
                         Text(account.name).font(.system(.subheadline, weight: .semibold)).lineLimit(1)
-                        if selected { Text("使用中").font(.caption2).foregroundStyle(Color.accentColor) }
+                        if selected {
+                            Text("使用中").font(.caption2.bold()).foregroundStyle(.black)
+                                .padding(.horizontal, 7).padding(.vertical, 3)
+                                .background(Capsule().fill(Color.orange))
+                        }
                     }
                     Text(account.email ?? (account.loginRunning ? "請在瀏覽器完成登入" : "等待登入資訊"))
                         .font(.caption).foregroundStyle(.secondary).lineLimit(1)
@@ -278,8 +283,8 @@ struct AccountCard: View {
             }
         }
         .padding(15)
-        .background(RoundedRectangle(cornerRadius: 12).fill(.background))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(selected ? Color.accentColor.opacity(0.4) : Color.primary.opacity(0.08), lineWidth: selected ? 1.5 : 1))
+        .background(RoundedRectangle(cornerRadius: 12).fill(selected ? Color.orange.opacity(colorScheme == .dark ? 0.28 : 0.24) : Color(nsColor: .controlBackgroundColor)))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(selected ? Color.orange.opacity(0.9) : Color.primary.opacity(0.08), lineWidth: selected ? 2 : 1))
     }
 }
 

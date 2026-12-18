@@ -96,4 +96,6 @@ swiftc PanelPlacement.swift tests/PanelPlacementTests.swift -o /private/tmp/clau
 
 1.0.3 依使用偏好改為固定在圖示下方的原生選單彈出視窗，取消拖曳並保留多螢幕定位與高度調整；將 HTTP 429 說明改為用量查詢限流，與額度用完區別。
 
+1.0.4 依使用偏好加強使用中帳號：整張卡片改為橘色底、橘色外框與高對比使用中標籤。
+
 官方參考：[多帳號登入](https://code.claude.com/docs/en/authentication#log-in-with-multiple-accounts)、[設定熱載入](https://code.claude.com/docs/en/settings#when-edits-take-effect)、[訂閱與轉送](https://code.claude.com/docs/en/llm-gateway#subscriptions-and-gateways)、[轉送協定](https://code.claude.com/docs/en/llm-gateway-protocol)。
