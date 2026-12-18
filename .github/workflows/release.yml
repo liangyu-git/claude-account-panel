@@ -10,7 +10,7 @@ permissions:
 jobs:
   draft:
     if: github.repository == 'liangyu-git/claude-account-panel' && github.actor == 'liangyu-git'
-    runs-on: macos-14
+    runs-on: macos-15
     env:
       CAP_VERSION: ${{ inputs.version }}
       GH_TOKEN: ${{ github.token }}

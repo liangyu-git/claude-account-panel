@@ -95,3 +95,9 @@ The packaged helper also completed an empty-profile LaunchAgent start/state/unin
 ## Source publication
 
 After local preparation and verification, the maintainer explicitly requested creation of a public `liangyu-git/claude-account-panel` repository and pushing the project. The README was reorganized around the original app icon, theme-aware fictional-account screenshots, concise feature comparisons and working source-install commands. Detailed instructions remain in bilingual usage guides. Downloadable release and Homebrew publication remain separate steps, so the README labels those commands as upcoming.
+
+The first public CI run stopped before executing any steps because GitHub rejected
+the retired `macos-14` runner configuration. CI and draft-release builds were moved
+to a supported macOS 15 host while retaining the app's macOS 14 deployment target.
+CI artifacts use a ZIP inside the artifact to preserve the app bundle and executable
+permissions when downloaded.

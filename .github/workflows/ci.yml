@@ -5,9 +5,12 @@ on:
   pull_request:
 permissions:
   contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   verify:
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,7 +29,8 @@ jobs:
         run: |
           bash build.sh
           python3 scripts/audit-public.py --history
+          ditto -c -k --sequesterRsrc --keepParent 'build/Claude Account Panel.app' build/claude-account-panel-ci-arm64.zip
       - uses: actions/upload-artifact@v4
         with:
           name: preview-app
-          path: build/Claude Account Panel.app
+          path: build/claude-account-panel-ci-arm64.zip
