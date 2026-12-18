@@ -257,7 +257,17 @@ struct AccountCard: View {
                     }.padding(.top, 8)
                 }.font(.caption).foregroundStyle(.secondary)
             }
-            if let error = account.usageError { Text(error).font(.caption2).foregroundStyle(.orange) }
+            if let error = account.usageError {
+                if error == "用量查詢暫時受限；稍後自動重試" {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Label("用量查詢暫時限流（HTTP 429）", systemImage: "info.circle")
+                        Text("保留上次成功數值，稍後自動重試。")
+                    }.font(.caption2).foregroundStyle(.secondary)
+                        .help("這是用量查詢服務的頻率限制。模型回覆仍能提供新的用量資訊；額度是否可用以實際用量與模型服務回覆為準。")
+                } else {
+                    Text(error).font(.caption2).foregroundStyle(.orange)
+                }
+            }
             HStack {
                 Text(ageLabel(account.lastUsageAt)).font(.caption2).foregroundStyle(.tertiary)
                 Spacer()
@@ -325,23 +335,9 @@ final class PanelLayout: ObservableObject {
     @Published var size = PanelPlacement.preferredSize
 }
 
-final class DraggablePanel: NSPanel {
-    override var canBecomeKey: Bool { true }
+final class MenuAnchorWindow: NSPanel {
+    override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
-}
-
-struct PanelDragHandle: NSViewRepresentable {
-    final class Handle: NSView {
-        override var mouseDownCanMoveWindow: Bool { true }
-        override func mouseDown(with event: NSEvent) { window?.performDrag(with: event) }
-        override func resetCursorRects() { addCursorRect(bounds, cursor: .openHand) }
-        override func draw(_ dirtyRect: NSRect) {
-            NSColor.separatorColor.setFill()
-            NSBezierPath(roundedRect: NSRect(x: bounds.midX - 18, y: bounds.midY - 2, width: 36, height: 4), xRadius: 2, yRadius: 2).fill()
-        }
-    }
-    func makeNSView(context: Context) -> Handle { Handle() }
-    func updateNSView(_ view: Handle, context: Context) {}
 }
 
 struct AccountEditor: View {
@@ -407,7 +403,6 @@ struct PanelView: View {
     @State private var newName = ""
     var body: some View {
         VStack(spacing: 0) {
-            PanelDragHandle().frame(height: 14).accessibilityLabel("拖曳移動面板")
             HStack(spacing: 9) {
                 Image(systemName: "person.2.badge.gearshape.fill").font(.title2).foregroundStyle(Color.accentColor)
                 VStack(alignment: .leading, spacing: 2) {
@@ -415,7 +410,7 @@ struct PanelView: View {
                     Text("帳號、用量與喚醒控制").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button { store.act("refresh") } label: { Image(systemName: "arrow.clockwise") }.buttonStyle(.borderless).help("更新所有帳號用量")
+                Button { store.act("refresh") } label: { Image(systemName: "arrow.clockwise") }.buttonStyle(.borderless).help("更新所有帳號用量；查詢限流時會遵守重試間隔")
                 Menu {
                     Button("開啟使用說明") {
                         NSWorkspace.shared.open(FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("ClaudeAccountPanel/README.md"))
@@ -430,10 +425,7 @@ struct PanelView: View {
                     Divider()
                     Button("關閉面板（背景服務持續運作）") { NSApplication.shared.terminate(nil) }
                 } label: { Image(systemName: "gearshape") }.menuStyle(.borderlessButton).fixedSize()
-                Button(action: onClose) { Image(systemName: "xmark") }
-                    .buttonStyle(.borderless).help("關閉面板（Esc）").accessibilityLabel("關閉面板")
-                    .keyboardShortcut("w", modifiers: .command)
-            }.padding(.horizontal, 18).padding(.top, 4).padding(.bottom, 16)
+            }.padding(18)
             if let state = store.state, store.online {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
@@ -541,6 +533,7 @@ struct PanelView: View {
         }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .background(Color(nsColor: .windowBackgroundColor))
             .clipShape(RoundedRectangle(cornerRadius: 14))
+            .onExitCommand(perform: onClose)
             .sheet(item: $editing) { AccountEditor(store: store, account: $0) }
             .sheet(isPresented: $adding) {
                 VStack(alignment: .leading, spacing: 18) {
@@ -561,16 +554,19 @@ struct PanelView: View {
     }
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     let store = PanelStore()
     let layout = PanelLayout()
     var statusItem: NSStatusItem!
-    private var panel: DraggablePanel!
-    private var outsideClickMonitor: Any?
-    private var escapeMonitor: Any?
+    private let popover = NSPopover()
+    private var anchorWindow: MenuAnchorWindow!
     private var observers: [NSObjectProtocol] = []
     private var presentationScreen: NSScreen?
     private var presentationSource = ""
+    private var lastPopoverFrame = NSRect.zero
+    private var lastContentFrame = NSRect.zero
+    private var lastActualDisplay: NSNumber?
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let button = statusItem.button {
@@ -580,41 +576,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             button.target = self
             button.action = #selector(toggle)
         }
-        panel = DraggablePanel(contentRect: NSRect(origin: .zero, size: PanelPlacement.preferredSize),
-                               styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        panel.title = "Claude Accounts"
-        panel.isReleasedWhenClosed = false
-        panel.isFloatingPanel = true
-        panel.level = .popUpMenu
-        panel.hidesOnDeactivate = false
-        panel.becomesKeyOnlyIfNeeded = false
-        panel.isMovableByWindowBackground = true
-        panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .transient]
-        panel.isOpaque = false
-        panel.backgroundColor = .clear
-        panel.hasShadow = true
-        panel.delegate = self
-        let hosting = NSHostingController(rootView: PanelView(store: store, onClose: { [weak self] in self?.hidePanel() }).environmentObject(layout))
+        // Give AppKit an anchor on the selected display. A replicated status-item button can
+        // report its original display instead of the menu bar that was actually clicked.
+        anchorWindow = MenuAnchorWindow(contentRect: NSRect(x: 0, y: 0, width: 2, height: 1),
+                                        styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        anchorWindow.isReleasedWhenClosed = false
+        anchorWindow.level = .statusBar
+        anchorWindow.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .transient]
+        anchorWindow.isOpaque = false
+        anchorWindow.backgroundColor = .clear
+        anchorWindow.hasShadow = false
+        anchorWindow.ignoresMouseEvents = true
+        anchorWindow.isMovable = false
+        anchorWindow.contentView = NSView(frame: NSRect(x: 0, y: 0, width: 2, height: 1))
+        let hosting = NSHostingController(rootView: PanelView(store: store, onClose: { [weak self] in self?.hidePopover() }).environmentObject(layout))
         hosting.sizingOptions = []
-        panel.contentViewController = hosting
-        outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] _ in
-            guard let self, self.panel.isVisible, self.panel.attachedSheet == nil else { return }
-            if !self.panel.frame.contains(NSEvent.mouseLocation) { self.hidePanel() }
-        }
-        escapeMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard let self, self.panel.isVisible, self.panel.attachedSheet == nil else { return event }
-            if event.keyCode == 53 { self.hidePanel(); return nil }
-            return event
-        }
-        observers.append(NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
-            guard let self, self.panel.isVisible else { return }
-            self.show(followMouse: true)
-        })
-        observers.append(NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { [weak self] _ in self?.hidePanel() })
+        popover.contentViewController = hosting
+        popover.behavior = .transient
+        popover.animates = true
+        popover.delegate = self
+        observers.append(NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in self?.hidePopover() })
+        observers.append(NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { [weak self] _ in self?.hidePopover() })
         store.onChange = { [weak self] in self?.updateTitle() }
         store.start()
         if CommandLine.arguments.contains("--show") { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.show(followMouse: false) } }
     }
+
     func updateTitle() {
         guard let state = store.state, store.online, let account = state.active else { statusItem.button?.title = " Claude —"; return }
         let code = account.id == "personal" ? "P" : account.id == "work" ? "B" : String(account.name.prefix(1)).uppercased()
@@ -622,9 +609,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         statusItem.button?.title = " \(code) \(percentage)" + (state.mode == "manual" ? " ⏸" : "")
         statusItem.button?.toolTip = "Claude Accounts · \(account.name)\n\(state.mode == "auto" ? "自動切換" : "手動指定") · \(ageLabel(account.lastUsageAt))"
     }
+
     @objc func toggle() {
         let screen = targetScreen(followMouse: true)
-        if panel.isVisible, screenID(panel.screen) == screenID(screen) { hidePanel() }
+        if popover.isShown, screenID(presentationScreen) == screenID(screen) { hidePopover() }
         else { show(followMouse: true) }
     }
 
@@ -643,47 +631,63 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     private func usableFrame(_ screen: NSScreen) -> NSRect {
         var frame = screen.visibleFrame
-        // Account for the camera housing even when macOS hides the menu bar.
         frame.size.height = max(1, min(frame.maxY, screen.frame.maxY - screen.safeAreaInsets.top) - frame.minY)
         return frame
     }
 
     func show(followMouse: Bool) {
-        guard let screen = targetScreen(followMouse: followMouse) else { return }
+        guard let screen = targetScreen(followMouse: followMouse), let anchor = anchorWindow.contentView else { return }
+        if popover.isShown {
+            popover.animates = false
+            popover.close()
+        }
         let visible = usableFrame(screen)
         var anchorX = followMouse ? NSEvent.mouseLocation.x : visible.maxX - 32
-        if followMouse, let button = statusItem.button, let window = button.window,
-           screenID(window.screen) == screenID(screen) {
+        if let button = statusItem.button, let window = button.window, screenID(window.screen) == screenID(screen) {
             anchorX = window.convertToScreen(button.convert(button.bounds, to: nil)).midX
         }
-        let frame = PanelPlacement.frame(in: visible, anchorX: anchorX)
+        let point = PanelPlacement.anchorPoint(in: visible, preferredX: anchorX)
+        let size = PanelPlacement.contentSize(in: visible)
         presentationScreen = screen
         presentationSource = followMouse ? "menu-click" : "focused-screen"
-        layout.size = frame.size
+        layout.size = size
+        popover.contentViewController?.preferredContentSize = size
+        popover.contentViewController?.view.setFrameSize(size)
+        popover.contentSize = size
+        anchorWindow.setFrame(NSRect(x: point.x - 1, y: point.y, width: 2, height: 1), display: false)
+        anchorWindow.orderFrontRegardless()
         store.refresh()
-        panel.setFrame(frame, display: false)
-        panel.makeKeyAndOrderFront(nil)
-        // Do not activate the app: activation can move the active menu bar to a different display.
-        recordPlacement()
-        DispatchQueue.main.async { [weak self] in self?.recordPlacement() }
+        popover.animates = true
+        popover.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .minY)
+        popover.contentViewController?.view.window?.makeKey()
     }
 
-    func hidePanel() { panel.orderOut(nil); recordPlacement() }
+    func hidePopover() { popover.performClose(nil) }
+    func popoverShouldDetach(_ popover: NSPopover) -> Bool { false }
+    func popoverDidShow(_ notification: Notification) { recordPlacement() }
+    func popoverDidClose(_ notification: Notification) {
+        if !popover.isShown { anchorWindow.orderOut(nil); recordPlacement() }
+    }
 
     private func recordPlacement() {
         guard let screen = presentationScreen else { return }
+        if let content = popover.contentViewController?.view, let window = content.window, popover.isShown {
+            lastPopoverFrame = window.frame
+            lastContentFrame = window.convertToScreen(content.convert(content.bounds, to: nil))
+            lastActualDisplay = screenID(window.screen)
+        }
         func rectangle(_ frame: NSRect) -> [String: Double] {
             ["x": frame.minX, "y": frame.minY, "width": frame.width, "height": frame.height]
         }
         let details: [String: Any] = [
-            "source": presentationSource,
-            "visible": panel.isVisible,
+            "presentation": "native-menu-popover", "detachable": false,
+            "source": presentationSource, "visible": popover.isShown,
             "targetDisplay": screenID(screen)?.intValue ?? -1,
-            "actualDisplay": screenID(panel.screen)?.intValue ?? -1,
+            "actualDisplay": lastActualDisplay?.intValue ?? -1,
             "screenName": screen.localizedName,
-            "visibleFrame": rectangle(usableFrame(screen)), "panelFrame": rectangle(panel.frame),
-            "fitsVisibleFrame": usableFrame(screen).contains(panel.frame),
-            "outsideClickMonitorAvailable": outsideClickMonitor != nil,
+            "visibleFrame": rectangle(usableFrame(screen)), "panelFrame": rectangle(lastPopoverFrame),
+            "contentFrame": rectangle(lastContentFrame),
+            "fitsVisibleFrame": usableFrame(screen).contains(lastContentFrame),
         ]
         if let data = try? JSONSerialization.data(withJSONObject: details, options: .prettyPrinted) {
             try? data.write(to: store.directory.appendingPathComponent("panel-layout.json"), options: .atomic)
