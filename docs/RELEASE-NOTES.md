@@ -19,12 +19,9 @@ progress, original-status-line delegation, restoration, concurrent changes,
 write failures, stale service state and bounded script execution.
 
 ```sh
-brew tap liangyu-git/tap
-# Homebrew 7+ only, once:
-brew trust --cask liangyu-git/tap/claude-account-panel
-brew install --cask claude-account-panel
+brew install --cask liangyu-git/tap/claude-account-panel
 # Already installed:
-brew upgrade --cask claude-account-panel
+brew upgrade --cask liangyu-git/tap/claude-account-panel
 ```
 
 Apple Silicon, macOS 14+, official Claude Code and Homebrew Python 3.13 required.

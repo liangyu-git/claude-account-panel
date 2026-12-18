@@ -130,3 +130,10 @@ setting retention and uninstall. Independent visual/static UX reviews found
 ambiguous previews, an unlabeled name field and separated routing scope; those
 were corrected before packaging. Native screenshot evidence and backend tests
 remain distinct from pending clean-machine/provider and interactive UI checks.
+
+Published 0.2.0 assets were compared with the release commit before publication.
+The Homebrew lifecycle smoke also exercised a previously untrusted cask and
+confirmed that an explicit fully qualified install grants trust to that item.
+The online install instructions were simplified to one command; manual trust is
+needed only when another Homebrew operation asks for it. The versioned release
+assets and tag remain tied to their verified source commit.

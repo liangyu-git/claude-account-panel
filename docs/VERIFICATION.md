@@ -15,6 +15,7 @@ in the README.
 | Process/lifecycle | Fake CLI timeout/group cleanup, paused repeated auth failure, manual/scheduled wakeup overlap, literal prompt arguments, restore-before-uninstall and failed-restore retention. |
 | Packaged lifecycle smoke | Actual bundled Python helper started an empty LaunchAgent service, authenticated state read succeeded, uninstall removed the job, and only the test-created empty state was cleaned. Zero imported profiles/model requests; the working prototype was untouched. |
 | Published Homebrew lifecycle | v0.1.0 downloaded anonymously with matching SHA256; the cask exactly matched the release asset. Actual `brew install --cask --appdir=<isolated test directory>` and `brew uninstall --cask` succeeded. Bundled Python helper reported 0.1.0; installed ARM64 app signature remained valid. Authenticated service state succeeded with `/usr/bin/false` as the Claude executable. Uninstall restored an owned synthetic route, retained synthetic conversation/settings and recovery records, disabled scheduling and removed public jobs/app/CLI link. Only test-created state was cleaned. |
+| Published 0.2 Homebrew lifecycle | After explicitly removing this test cask’s trust, a fully qualified install automatically trusted only the named cask and installed 0.2.0 in an isolated app directory. Verified ARM64/signature/quarantine, installed Python helper/version, synthetic status-line delegation, authenticated service state and actual cask uninstall. Original statusLine/route/history were restored, scheduler/jobs/app/CLI removed, real user settings unchanged, and only synthetic test state cleaned. No model requests. |
 | Swift placement | 156 assertions across horizontal, vertical, negative-origin and short displays. |
 | Swift/Python contract | Empty, ready, manual and changed-identity states decode; null configuration fields survive encoding; old service responses cannot replace a restarted service's state. |
 | UI evidence | Actual fictional SwiftUI light/dark 1x/2x, 500×603 and 360×500, account/rule/preferences/add/profile/wakeup forms; independent visual and static UX review. See [UI review](UI-REVIEW.md). |
@@ -64,3 +65,8 @@ cask 同樣使用的 Homebrew Python 驗證。`brew fetch` 與 style 通過；�
 
 原始碼、版本化預覽安裝包及 Homebrew cask 均會分別驗證與發布。私人原型維持獨立；已安裝的 1.0.5 頂端背景修正
 沒有重啟其背景服務，原生面板與內容尺寸一致且位於螢幕可用範圍內。
+
+0.2.0 另已完成公開安裝包的匿名下載、SHA256、簽章、唯讀 DMG 與 42 份資源對照發布 commit。
+實際從未信任狀態執行完整名稱的 Homebrew 安裝，會自動信任單一 cask；移除時已驗證
+合成狀態列／路由還原、歷史保留、排程停用，真實使用者設定未變更。GUI 首次允許與
+完整滑鼠／鍵盤走查仍未執行，測試沒有移除 quarantine。

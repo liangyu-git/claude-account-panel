@@ -47,13 +47,10 @@ Use your preferred account by default. When a fresh quota reading reaches your t
 For **Apple Silicon · macOS 14+**. Install [official Claude Code](https://code.claude.com/docs/en/setup) first; Homebrew installs the panel's Python runtime automatically.
 
 ```sh
-brew tap liangyu-git/tap
-# Homebrew 7+ only, once before the first install:
-brew trust --cask liangyu-git/tap/claude-account-panel
-brew install --cask claude-account-panel
+brew install --cask liangyu-git/tap/claude-account-panel
 ```
 
-On older Homebrew versions, omit `brew trust`. Then open **Claude Account Panel** from Applications. No Xcode or source build is needed. You can also [download the DMG or ZIP](https://github.com/liangyu-git/claude-account-panel/releases/tag/v0.2.0). This ad hoc signed preview may need **System Settings → Privacy & Security → Open Anyway** on first launch, before using its command line.
+Homebrew adds the public tap and trusts only this cask. Open **Claude Account Panel** from Applications. No Xcode or source build is needed. You can also [download the DMG or ZIP](https://github.com/liangyu-git/claude-account-panel/releases/tag/v0.2.0). This ad hoc signed preview may need **System Settings → Privacy & Security → Open Anyway** on first launch, before using its command line.
 
 1. **Follow the first-run guide.** Review the suggested local profile and choose whether to import it. Login and conversation files stay in place. You can add other profiles or sign in separately through official Claude Code.
 2. **Choose which sessions participate.** Use **Set up routing…** to opt in profile directories, review the destination account/organization, and enable shared routing.

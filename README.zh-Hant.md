@@ -47,13 +47,10 @@
 適用 **Apple Silicon、macOS 14 以上**。先安裝[官方 Claude Code](https://code.claude.com/docs/en/setup)；Homebrew 會自動安裝面板需要的 Python 執行環境。
 
 ```sh
-brew tap liangyu-git/tap
-# 僅 Homebrew 7 以上，首次安裝前執行一次：
-brew trust --cask liangyu-git/tap/claude-account-panel
-brew install --cask claude-account-panel
+brew install --cask liangyu-git/tap/claude-account-panel
 ```
 
-較舊的 Homebrew 請略過 `brew trust`。安裝後，從「應用程式」開啟 **Claude Account Panel**，不需要 Xcode 或自行編譯。也可[直接下載 DMG／ZIP](https://github.com/liangyu-git/claude-account-panel/releases/tag/v0.2.0)。此預覽版使用 ad hoc 簽章；首次開啟可能需到「系統設定 → 隱私權與安全性 → 強制打開」允許後，才能使用 App 與命令列。
+完整名稱的安裝指令會加入公開 tap，並只信任這個 cask。安裝後，從「應用程式」開啟 **Claude Account Panel**，不需要 Xcode 或自行編譯。也可[直接下載 DMG／ZIP](https://github.com/liangyu-git/claude-account-panel/releases/tag/v0.2.0)。此預覽版使用 ad hoc 簽章；首次開啟可能需到「系統設定 → 隱私權與安全性 → 強制打開」允許後，才能使用 App 與命令列。
 
 1. **跟著首次設定。** 先確認找到的本機設定目錄，再選擇是否匯入；登入與對話檔案保留原位。也可加入其他目錄，或透過官方 Claude Code 建立獨立登入。
 2. **選擇參與的 session。** 按「設定轉送…」，勾選要接管的目錄，確認目的帳號與組織，再啟用共用轉送。

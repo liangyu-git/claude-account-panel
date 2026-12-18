@@ -23,7 +23,7 @@ The source repository is `liangyu-git/claude-account-panel`. Push reviewed sourc
 
 The release GitHub workflow is manually dispatched, owner-guarded, and creates a **draft prerelease**. It does not publish or change the tap. Review its generated assets and evidence first. After publication, copy `dist/claude-account-panel.rb` to `Casks/claude-account-panel.rb` in `liangyu-git/homebrew-tap`, review the cask diff, and run the tap's checks before committing that separate change. Never point the tap at draft/inaccessible assets.
 
-The cask depends on `python@3.13`, preserves private state/profiles, and invokes restore-before-uninstall through that Python. It follows the existing codex-tally tap's ad hoc preview approach. Homebrew 7's trust command is scoped to this cask. No script disables Gatekeeper, removes quarantine or claims notarization.
+The cask depends on `python@3.13`, preserves private state/profiles, and invokes restore-before-uninstall through that Python. It follows the existing codex-tally tap's ad hoc preview approach. A fully qualified install trusts only this cask; manual inspection commands can require an explicit cask-scoped trust step. No script disables Gatekeeper, removes quarantine or claims notarization.
 
 ## 繁體中文
 
