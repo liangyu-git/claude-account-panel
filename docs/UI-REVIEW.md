@@ -95,3 +95,33 @@ native NSPopover fixture records frame diagnostics and caches only its own view;
 it does not access a user's desktop or account data. The earlier content-only
 screenshots remain accurate for the unchanged inner UI. No new visual direction
 or independent review was needed for this local background correction.
+
+
+## 0.2.2 first-open and guided motion
+
+The original surface-only test missed a reused native window retaining its old
+size. A failing real NSPopover regression and the production PanelView fixture
+now cover the actual window, content viewport, display containment and header
+origin. Explicit viewport dimensions prevent a long first-run guide from imposing
+a larger window minimum. Native synthetic evidence measured matching 500×604
+window/surface dimensions after the fix.
+
+The guide uses a five-node rail, a finite terminal/account entrance, short page
+feedback and immediate pending-save indication. Its content changes in one stable
+viewport rather than keeping overlapping old and new text. Reduced motion skips
+movement. The footer stays fixed, and short viewports omit the illustration to
+prioritize identity and controls.
+
+Independent reviewers `/root/first_open_visual_review` (existing-interface visual
+review, no score) and `/root/first_open_static_ux` (static UX) inspected actual
+500×604, 360×480, light/dark and 1x/2x renders. They found no demonstrated hard
+blocker, but flagged routing scope below the fold, hidden narrow-screen import
+identity, and an unclear selected-account summary. The follow-up moves scope
+before advanced controls, names the routing save action, reduces short-screen
+decoration, and explicitly names the selected account. The main agent rechecked
+the resulting screens and finite entrance/step-transition frames.
+
+App and Rex UI control were unavailable, so these are static/owned-window checks,
+not a live usability or normal-speed motion assessment. No Rex authorization
+animation was directly inspected. Real mouse/keyboard and accessibility coverage
+remain unverified.

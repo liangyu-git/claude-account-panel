@@ -20,11 +20,15 @@ final class PopoverContentController<Content: View>: NSViewController {
     init(rootView: Content) {
         hosting = NSHostingController(rootView: rootView)
         hosting.sizingOptions = []
+        // AppKit already clips the native arrow/corners. Inherited, changing
+        // window safe areas must not become padding above the SwiftUI header.
+        hosting.safeAreaRegions = []
         super.init(nibName: nil, bundle: nil)
     }
     required init?(coder: NSCoder) { fatalError("Use init(rootView:)") }
     override func loadView() {
         let surface = PopoverSurface()
+        surface.autoresizingMask = [.width, .height]
         view = surface
         addChild(hosting)
         hosting.view.translatesAutoresizingMaskIntoConstraints = true
@@ -36,4 +40,48 @@ final class PopoverContentController<Content: View>: NSViewController {
         super.viewDidLayout()
         if hosting.view.frame != view.bounds { hosting.view.frame = view.bounds }
     }
+}
+
+/// NSPopover can reuse its previous window size even after contentSize changes.
+/// Synchronize the actual window, rather than only resizing its child view.
+final class PopoverGeometry {
+    private var size = NSSize.zero
+    private var visibleFrame = NSRect.zero
+    private weak var popover: NSPopover?
+    private var resizeObserver: NSObjectProtocol?
+    private var synchronizing = false
+    private(set) var hasPresented = false
+
+    func prepare(_ popover: NSPopover, size: NSSize, visibleFrame: NSRect) {
+        stopObserving()
+        self.popover = popover; self.size = size; self.visibleFrame = visibleFrame
+        popover.contentViewController?.preferredContentSize = size
+        popover.contentViewController?.view.setFrameSize(size)
+        popover.contentViewController?.view.layoutSubtreeIfNeeded()
+        popover.contentSize = size
+    }
+
+    func synchronize() {
+        guard !synchronizing, let controller = popover?.contentViewController,
+              let window = controller.view.window, size.width > 0, size.height > 0 else { return }
+        synchronizing = true
+        defer { synchronizing = false }
+        // The content view itself may already have the requested size while the
+        // reused native window still has its old frame (the original regression).
+        if window.frame.size != size { window.setContentSize(size) }
+        let frame = PanelPlacement.clampedWindowFrame(window.frame, in: visibleFrame)
+        if window.frame != frame { window.setFrame(frame, display: false) }
+        controller.view.setFrameSize(size)
+        controller.view.layoutSubtreeIfNeeded()
+        hasPresented = true
+        if resizeObserver == nil {
+            resizeObserver = NotificationCenter.default.addObserver(forName: NSWindow.didResizeNotification, object: window, queue: .main) { [weak self] _ in self?.synchronize() }
+        }
+    }
+
+    func stopObserving() {
+        if let resizeObserver { NotificationCenter.default.removeObserver(resizeObserver) }
+        resizeObserver = nil
+    }
+    deinit { stopObserving() }
 }

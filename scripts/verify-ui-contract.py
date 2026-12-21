@@ -41,8 +41,14 @@ def main():
         subprocess.run(['swiftc','-parse-as-library','-swift-version','5','-framework','AppKit','-framework','SwiftUI',str(ROOT/'PanelPlacement.swift'),str(ROOT/'Sources/Models.swift'),str(ROOT/'tests/StateContractTests.swift'),'-o',str(binary)],check=True)
         subprocess.run([str(binary),str(fixture)],check=True)
         surface=root/'surface-tests'
-        subprocess.run(['swiftc','-parse-as-library','-swift-version','5','-framework','AppKit','-framework','SwiftUI',str(ROOT/'Sources/PopoverContent.swift'),str(ROOT/'tests/PopoverSurfaceTests.swift'),'-o',str(surface)],check=True)
+        subprocess.run(['swiftc','-parse-as-library','-swift-version','5','-framework','AppKit','-framework','SwiftUI',str(ROOT/'PanelPlacement.swift'),str(ROOT/'Sources/PopoverContent.swift'),str(ROOT/'tests/PopoverSurfaceTests.swift'),'-o',str(surface)],check=True)
         subprocess.run([str(surface)],check=True)
+        native=root/'native-popover-tests'
+        subprocess.run(['swiftc','-parse-as-library','-swift-version','5','-framework','AppKit','-framework','SwiftUI',str(ROOT/'PanelPlacement.swift'),str(ROOT/'Sources/PopoverContent.swift'),str(ROOT/'tests/NativePopoverTests.swift'),'-o',str(native)],check=True)
+        subprocess.run([str(native)],check=True)
+        viewport=root/'panel-viewport-tests'
+        subprocess.run(['swiftc','-parse-as-library','-swift-version','5','-framework','AppKit','-framework','SwiftUI','-framework','UserNotifications','-framework','ScreenCaptureKit',str(ROOT/'PanelPlacement.swift'),*map(str,sorted((ROOT/'Sources').glob('*.swift'))),str(ROOT/'tests/PanelViewportTests.swift'),'-o',str(viewport)],check=True)
+        subprocess.run([str(viewport),str(ROOT/'packaging/demo-state.json')],check=True)
 
 
 if __name__=='__main__':main()

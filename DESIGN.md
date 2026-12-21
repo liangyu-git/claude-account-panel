@@ -21,6 +21,12 @@ area, and resizes the hosted SwiftUI view with it. Native clipping alone defines
 the arrow and corners. SwiftUI content-size changes must never expose a strip of
 the system material above the header.
 
+The content viewport has explicit dimensions. Before and after native presentation,
+synchronize the reused popover window with that viewport and fit its whole frame
+to the selected display. SwiftUI must not inherit native window safe-area padding
+above the header. The first open is placed before drawing; later opens retain
+native animation. Long guide content scrolls instead of imposing a window minimum.
+
 The first screen has one main subject: the active route. Its main action switches
 between automatic rules and an explicit account. Account rows expose remaining
 or used quota, reset time, freshness, and a clear account identity. Query cooldown,

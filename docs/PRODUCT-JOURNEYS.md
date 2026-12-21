@@ -43,3 +43,14 @@ stdin／工作目錄／環境，只替換本工具的連線文字或新增 profi
 未授權此自訂 App，因此不宣稱滑鼠／鍵盤、VoiceOver 或真實帳號從頭走完已通過。
 穩定版前仍需乾淨機器、真實模型、跨螢幕與第三方狀態列升級相容性實測；
 Apple 公證、Intel 與其他作業系統尚未實作。
+
+
+### First-open presentation
+
+A cold-open popover must be inside the clicked display immediately, with its
+header at the top. Reopening after a different size or loading accounts must not
+change that. Real native and production-view fixtures cover this regression.
+Small guide viewports omit the illustration so identity and consent stay earlier
+in the scrollable content; the footer remains visible. The saved summary names
+the selected account, and routing consent names both the affected profiles and
+the account/organization destination. Reduced motion shows each step immediately.

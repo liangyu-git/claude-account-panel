@@ -147,3 +147,33 @@ and keeps its hosted SwiftUI view at the full bounds. The live UI-only update
 measured 604/604 points and preserved the service PID and settings. Forty native
 light/dark and resizing assertions now run with the UI contract. Inner screenshots
 remain unchanged; actual native frame diagnostics cover the previously missed area.
+
+
+## First-open viewport regression and guide refinement (0.2.2)
+
+A later report showed that filling the background in 0.2.1 did not fully solve
+native sizing. The reused NSPopover window could retain its previous frame while
+its child had already resized. A real native fixture reproduced a 500×604 window
+with 360×480 content; a long production guide also imposed a larger window minimum.
+
+The fix gives the production view an explicit viewport, removes inherited native
+safe-area padding from the SwiftUI host, synchronizes the actual reused window,
+and clamps its whole frame to the selected display. The cold open is placed
+before drawing. New regression fixtures exercise real popovers and the actual
+PanelView tree, beyond background opacity or configured contentSize assertions.
+
+The guide gained a five-step rail, finite terminal/account entrance, directional
+step feedback, pending-save indicator and duplicate-save guards. System and app
+reduced motion bypass animation. Independent visual/static UX reviews identified
+hidden scope, narrow import identity and unclear selected-account summary. The
+follow-up moves scope earlier, reduces decoration on short displays, adds the
+selected account to the summary and labels the routing save action explicitly.
+Animation evidence uses only the app's own synthetic window. It does not establish
+live mouse/keyboard, VoiceOver, clean-machine login or real-provider verification.
+
+
+The first PR CI run passed core and native presentation checks, then the public
+scanner flagged GitHub's official no-reply committer on its synthetic merge.
+The scanner now recognizes that exact public service identity; three regression
+tests retain rejection of other GitHub-domain and personal addresses. No history
+or private-data rule was removed to pass CI.
