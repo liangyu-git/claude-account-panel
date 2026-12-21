@@ -56,7 +56,7 @@ def default_config():
             "controlToken": secrets.token_urlsafe(36), "relayToken": secrets.token_urlsafe(36),
             "mode": "auto", "activeAccount": "", "preferredAccount": "", "accounts": [],
             "routingEnabled": False, "schedulingEnabled": False, "onboardingCompleted": False, "onboardingStep": 0,
-            "thresholdFiveHour": 90, "thresholdSevenDay": 90, "returnAfterReset": True,
+            "thresholdFiveHour": 90, "thresholdSevenDay": 90, "returnAfterReset": True, "returnPolicy": "preferred",
             "includeModelLimits": True, "pollSeconds": 120, "usageFreshSeconds": 0,
             "switchCooldownSeconds": 30, "hysteresisPoints": 5,
             "fallbackPolicy": "priority", "unknownUsagePolicy": "hold-current",
@@ -132,6 +132,11 @@ def validate_config(raw, user_home=None):
         boolean(config.get(field), field)
     choice(config.get("mode"), ("auto", "manual"), "mode")
     choice(config.get("fallbackPolicy"), ("priority", "most-headroom"), "fallbackPolicy")
+    choice(config.get("returnPolicy"), ("preferred", "priority"), "returnPolicy")
+    if config.get("returnPolicy") == "priority" and config.get("fallbackPolicy") != "priority":
+        issues.append(Issue("fallbackPolicy", "conflict", "Ranked return requires fixed priority fallback order."))
+    if config.get("returnPolicy") == "priority" and config.get("returnAfterReset") is not True:
+        issues.append(Issue("returnAfterReset", "conflict", "Ranked return requires automatic return to be enabled."))
     choice(config.get("unknownUsagePolicy"), ("hold-current", "pause"), "unknownUsagePolicy")
     for field in ("controlToken", "relayToken"):
         token = config.get(field)

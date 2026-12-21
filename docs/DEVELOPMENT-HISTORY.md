@@ -194,3 +194,25 @@ popover/tab recreation. Pending/failure feedback, Command-S, explicit discard an
 in-flight-edit protection keep saving deliberate and recoverable. Provider limits
 and routing policy are unchanged. Public fixtures also reset SwiftUI identity to
 ensure each requested tab actually renders during native layout verification.
+
+## Ranked recovery and drag ordering (0.3.0)
+
+A single preferred account could not express returning from rank 3 to a recovered
+rank 2 while rank 1 remained blocked. An opt-in ranked policy now evaluates every
+higher eligible rank, retaining fresh reset proof, cooldown, alias accounting and
+manual pins. Complete-list reorder actions save canonical priorities with the
+policy in one validated revision; malformed or concurrent edits cannot partially
+change settings. Legacy behavior remains the default.
+
+The native editor adds numbered rows, own-process drag data with a per-drag nonce,
+and move menus. Drops update only the session draft; explicit apply remains
+required. Synthetic tests cover staged recovery, failures, conflicts and rapid
+reorders. The native data provider and stable-ID moves are exercised separately
+from visual renders; neither is reported as a real mouse or accessibility test.
+The local controller was updated during a naturally idle window, preserving
+profiles, thresholds and wakeup schedules. It subsequently selected the recovered
+second rank; this private observation is distinct from public package validation.
+
+單一優先帳號無法表示「1 還沒恢復時先從 3 回到 2」。0.3.0 因此新增選用的順位
+切回、拖曳與替代移動選單，仍需明確儲存；完整清單與版本驗證避免部分套用。
+預設相容舊策略，並保留登入、用量、服務端限制、手動指定與串流固定帳號的規則。

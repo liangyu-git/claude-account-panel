@@ -64,3 +64,19 @@ SwiftUI 只讀本機快取，不接觸憑證。背景服務把短控制請求與
 設定整份驗證、帶版本控制，使用私人檔案與日誌。還原只處理仍由本工具持有的連線值，保留其他變更。多個檔案無法組成單一原子交易；若持續 I/O 失敗，需保留私人復原資料並重試，解除安裝會阻擋清除。登入與對話不會刪除。
 
 這是目前 macOS 使用者的本機工具，不是多人網路服務。同使用者程序本來就可能讀到其私人設定。狀態可包含本機路徑、電子郵件／組織、額度與時間；事件不保存對話，匯出排除控制識別但包含路徑／標籤。發布前需掃描完整 Git 歷史與安裝包。
+
+## Ranked account edits
+
+The store-owned rule draft holds a complete stable-ID order. Native drag payloads
+are scoped to this process and a per-drag nonce; foreign, stale, oversized or
+removed-target payloads are ignored. A drop or move menu changes only the draft.
+Save sends the full order with the expected settings revision. The backend rejects
+incomplete/duplicate/unknown IDs and validates the proposed policy and canonical
+priorities before writing. Ranked selection reuses existing freshness, reset,
+identity, shared-quota and provider-pause checks; transport stream pinning is
+unchanged. The default policy remains preferred-only.
+
+順位草稿保存在 store，以穩定 ID 排序；拖曳資料限制在本程序並驗證單次 nonce，
+外來、過期、過大或已移除目標不套用。放下或選單移動只更新草稿。儲存帶完整順序
+與設定版本，後端整份驗證後才寫入；順位選擇沿用新鮮度、重設、身分、共用額度與
+服務端暫停判斷，既有串流固定帳號的行為不變，預設仍使用優先帳號策略。

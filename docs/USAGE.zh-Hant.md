@@ -4,14 +4,14 @@
 
 [English](../README.md) · [規則](RULES.md) · [架構與安全](ARCHITECTURE.md) · [開發歷程](DEVELOPMENT-HISTORY.md) · [發布流程](RELEASING.md)
 
-**0.2.3 是可透過 Homebrew 或 DMG／ZIP 安裝的早期預覽版。** 需要 Apple Silicon、macOS 14 以上、官方 Claude Code 與 Homebrew Python 3.13。App 使用 ad hoc 簽章，尚未經 Apple 公證。
+**0.3.0 是可透過 Homebrew 或 DMG／ZIP 安裝的早期預覽版。** 需要 Apple Silicon、macOS 14 以上、官方 Claude Code 與 Homebrew Python 3.13。App 使用 ad hoc 簽章，尚未經 Apple 公證。
 
 <img src="images/accounts-dark.zh-Hant.png" width="500" alt="使用虛構帳號的深色原生面板">
 
 ## 功能
 
 - 使用中的帳號以整張橘色底卡片標示，分別顯示 5 小時／7 天用量、觀察與重設時間。
-- 最多 100 個設定目錄；支援優先帳號、遞補順序、全域及個別門檻，確認重設後自動切回。
+- 最多 100 個設定目錄；支援優先帳號、遞補順序、全域及個別門檻，可選擇重設後回到優先帳號，或逐級回到已恢復的較前順位。
 - 可手動指定或恢復自動。回覆中的請求保留原帳號，後續請求才套用新選擇。
 - 區分用量查詢限流、資料過期、模型服務暫停、登入失效、帳號停用與登入身分變更。
 - 各帳號獨立設定喚醒時間、星期、IANA 時區、模型、訊息、逾時及略過已啟動時段。喚醒會消耗少量額度，預設關閉。
@@ -29,7 +29,7 @@ brew install --cask liangyu-git/tap/claude-account-panel
 
 完整名稱的安裝指令會加入公開 tap，並只信任這個 cask。若其他 Homebrew 指令提示尚未信任，請先執行 `brew trust --cask liangyu-git/tap/claude-account-panel`，再重試該指令。
 
-從「應用程式」開啟 Claude Account Panel。[DMG／ZIP 下載](https://github.com/liangyu-git/claude-account-panel/releases/tag/v0.2.3)亦可手動安裝。
+從「應用程式」開啟 Claude Account Panel。[DMG／ZIP 下載](https://github.com/liangyu-git/claude-account-panel/releases/tag/v0.3.0)亦可手動安裝。
 若 macOS 擋住第一次開啟，請先到「系統設定 → 隱私權與安全性 → 強制打開」允許這個 App，再使用 App 或命令列；不要關閉 Gatekeeper 或移除 quarantine。
 
 從原始碼建置的指令見[首頁](../README.zh-Hant.md#開始使用)。
@@ -52,6 +52,25 @@ brew install --cask liangyu-git/tap/claude-account-panel
 面板會從點擊選單列圖示的螢幕彈出，不可拖曳或拆成獨立視窗，會預留選單列、Dock 與安全範圍。Esc、點外面或再次點圖示可關閉。只關閉面板時，背景服務仍繼續監控與執行排程。
 
 預設每 120 秒向服務端查詢用量；模型回覆標頭可提早更新。面板每 3 秒讀取本機快取，並非服務端秒級推播。其他裝置或進行中的請求可能短暫超過本機門檻。「用量查詢暫時限流」不代表模型對話額度用完；重新整理、同步登入與喚醒都不會略過查詢退避。
+
+## 拖曳設定帳號順位
+
+到「**規則**」開啟「**較前順位可用時自動切回**」，拖曳把手排成 1、2、3…，
+再按「**儲存並套用**」或 ⌘S。每列「…」也有「往上移／往下移」。拖曳只改草稿；
+關閉面板或換分頁保留本次 App 執行期間的修改，結束 App 不會自動儲存。
+失敗或版本衝突會保留輸入，「還原修改」才載入已儲存設定。固定操作列會分開顯示
+未儲存狀態與已生效全域門檻。停用帳號保留順位並略過，新帳號排到最後。
+
+自動模式下，正在用第 3 順位，若第 2 順位於 17:00 恢復就先回到 2；第 1 順位
+於 20:00 恢復再回到 1。並非時間一到就切換：必須確認登入正常、所有適用時段的新
+用量均可用，且沒有服務端暫停；查詢頻率、查詢退避與切回冷卻都可能使切換稍晚。
+不可用的順位會略過，全部不可用時會顯示受阻，不會把未知用量當成零。
+
+順位模式固定依順位遞補並自動切回，衝突設定整份拒絕。手動指定保持原帳號，直到
+選回「自動」。進行中的回覆維持原帳號。新舊安裝預設都保留優先帳號策略；關閉
+順位切回後，可再調整優先帳號與遞補方式。個別門檻仍覆寫全域門檻。
+
+<img src="images/rules-ranked.zh-Hant.png" width="500" alt="虛構帳號的拖曳順位與固定儲存操作列">
 
 ## 終端機
 

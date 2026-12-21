@@ -4,14 +4,14 @@ A native macOS menu-bar panel for Claude Code subscription profiles: usage, inde
 
 [繁體中文](../README.zh-Hant.md) · [Rules](RULES.md) · [Architecture & security](ARCHITECTURE.md) · [Development history](DEVELOPMENT-HISTORY.md) · [Releasing](RELEASING.md)
 
-**0.2.3 is an early preview available through Homebrew and versioned DMG/ZIP downloads.** Apple Silicon, macOS 14+, official Claude Code, and Homebrew Python 3.13 are required. The preview is ad hoc signed, without Apple notarization.
+**0.3.0 is an early preview available through Homebrew and versioned DMG/ZIP downloads.** Apple Silicon, macOS 14+, official Claude Code, and Homebrew Python 3.13 are required. The preview is ad hoc signed, without Apple notarization.
 
 ![Native panel with fictional subscription profiles](images/accounts-light.png)
 
 ## What it does
 
 - Clearly highlights the selected account with an orange card; shows separate 5-hour and 7-day quota, observation time, reset time and health.
-- Supports up to 100 profiles, unique names/directories, priorities, global and per-account thresholds, and automatic return to a preferred account after a verified reset.
+- Supports up to 100 profiles, unique names/directories, priorities, global and per-account thresholds, and automatic return to a preferred account or each recovered higher rank after verified reset.
 - Lets you manually select an account or resume automatic selection. Existing replies finish on their original account; subsequent requests use the new selection.
 - Separates usage-lookup throttling, unavailable usage, provider cooldown, expired login, disabled profiles and changed identities.
 - Gives each account its own wakeup times, weekdays, IANA timezone, model, prompt, timeout and skip-active-window preference. Wakeups use quota and start disabled.
@@ -29,7 +29,7 @@ brew install --cask liangyu-git/tap/claude-account-panel
 
 The fully qualified command adds the public tap and trusts only this cask. If another Homebrew command reports an untrusted cask, use `brew trust --cask liangyu-git/tap/claude-account-panel` and retry that command.
 
-Open Claude Account Panel from Applications. [DMG/ZIP downloads](https://github.com/liangyu-git/claude-account-panel/releases/tag/v0.2.3) are also available.
+Open Claude Account Panel from Applications. [DMG/ZIP downloads](https://github.com/liangyu-git/claude-account-panel/releases/tag/v0.3.0) are also available.
 If macOS blocks the first launch, use **System Settings → Privacy & Security → Open Anyway** for this app before using the app or its command line. Do not disable Gatekeeper or remove quarantine.
 
 Source-build commands are on the [front page](../README.md#get-started).
@@ -52,6 +52,28 @@ The guide has a five-step progress rail, directional step transitions and visibl
 The panel is a non-detachable native popover on the display where you click its menu-bar icon. Escape, an outside click or another click on the icon dismisses it. It adapts to the display's menu bar, Dock and safe area. The first opening is placed before drawing; later openings retain native animation. The actual window and content viewport stay synchronized when data loads or dimensions change. Background monitoring and scheduling continue when you quit only the panel.
 
 Usage polling defaults to 120 seconds; provider response headers can update it sooner. UI polling reads the local cache every 3 seconds. It is not a provider push feed, and parallel devices or requests can briefly exceed a local threshold. Query cooldown does not mean inference quota is exhausted. Refreshing or waking a profile never bypasses query backoff.
+
+## Rank accounts by dragging
+
+Open **Rules**, enable **Return to the highest available rank**, drag the handles
+into order 1, 2, 3…, then choose **Save & apply** (or Command-S). Each row also has
+**… → Move up / Move down**. Dragging changes only the draft. Disabled accounts
+retain their position and are skipped; newly added accounts go to the end.
+
+In automatic mode, if rank 3 is active and rank 2 recovers at 17:00, it returns
+to rank 2; when rank 1 recovers at 20:00, it returns to rank 1. The time alone is
+not enough: login and fresh quota must confirm availability for every applicable
+window, with no provider pause. Polling/backoff and the return cooldown can delay
+selection past the displayed reset time. An unavailable rank is skipped; if none
+is eligible, the app reports the block instead of assuming unused capacity.
+
+Ranked mode uses fixed priority fallback and automatic return; conflicting
+configuration is rejected together. Manual selection stays pinned until **Auto**
+is selected. Existing streaming replies retain their original account. The
+preferred-account policy remains the default for existing and new installations;
+turn off ranked return to use its preferred/fallback controls again.
+
+![Ranked rules with fictional accounts](images/rules-ranked.png)
 
 ## Save rule changes
 
