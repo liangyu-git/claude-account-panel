@@ -4,7 +4,7 @@
 
 [English](../README.md) · [規則](RULES.md) · [架構與安全](ARCHITECTURE.md) · [開發歷程](DEVELOPMENT-HISTORY.md) · [發布流程](RELEASING.md)
 
-**0.2.2 是可透過 Homebrew 或 DMG／ZIP 安裝的早期預覽版。** 需要 Apple Silicon、macOS 14 以上、官方 Claude Code 與 Homebrew Python 3.13。App 使用 ad hoc 簽章，尚未經 Apple 公證。
+**0.2.3 是可透過 Homebrew 或 DMG／ZIP 安裝的早期預覽版。** 需要 Apple Silicon、macOS 14 以上、官方 Claude Code 與 Homebrew Python 3.13。App 使用 ad hoc 簽章，尚未經 Apple 公證。
 
 <img src="images/accounts-dark.zh-Hant.png" width="500" alt="使用虛構帳號的深色原生面板">
 
@@ -29,7 +29,7 @@ brew install --cask liangyu-git/tap/claude-account-panel
 
 完整名稱的安裝指令會加入公開 tap，並只信任這個 cask。若其他 Homebrew 指令提示尚未信任，請先執行 `brew trust --cask liangyu-git/tap/claude-account-panel`，再重試該指令。
 
-從「應用程式」開啟 Claude Account Panel。[DMG／ZIP 下載](https://github.com/liangyu-git/claude-account-panel/releases/tag/v0.2.2)亦可手動安裝。
+從「應用程式」開啟 Claude Account Panel。[DMG／ZIP 下載](https://github.com/liangyu-git/claude-account-panel/releases/tag/v0.2.3)亦可手動安裝。
 若 macOS 擋住第一次開啟，請先到「系統設定 → 隱私權與安全性 → 強制打開」允許這個 App，再使用 App 或命令列；不要關閉 Gatekeeper 或移除 quarantine。
 
 從原始碼建置的指令見[首頁](../README.zh-Hant.md#開始使用)。
@@ -107,3 +107,13 @@ python3 scripts/verify-release.py
 MIT 授權，產品名稱屬於各自權利人。
 
 面板第一次顯示會先完成定位，後續開啟保留原生動畫。每次顯示均同步原生視窗與內容視口，並將整個視窗限制在選定螢幕內，避免資料載入、切換尺寸或重新開啟後出現頂部空白。
+
+
+## 儲存規則變更
+
+「規則」表單下方固定顯示「儲存並套用」，不必捲到底。橘色「尚未儲存變更」與
+「已生效全域」分開顯示草稿與服務實際使用的門檻；按按鈕或 ⌘S 後才會生效。
+關閉面板或切換分頁保留本次 App 執行期間的草稿，結束 App 不會自動儲存。
+儲存失敗、版本衝突保留輸入；「還原修改」載入已儲存設定。個別帳號門檻仍優先。
+
+![草稿 100% 與已生效 90% 明確分開顯示](images/rules-save.zh-Hant.png)

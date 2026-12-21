@@ -177,3 +177,20 @@ scanner flagged GitHub's official no-reply committer on its synthetic merge.
 The scanner now recognizes that exact public service identity; three regression
 tests retain rejection of other GitHub-domain and personal addresses. No history
 or private-data rule was removed to pass CI.
+
+
+## Rounded content safety and explicit rule saves (0.2.3)
+
+Follow-up feedback showed that a flush viewport needed explicit breathing room
+inside native rounded corners. A shared viewport modifier now adds ten points on
+every edge, with native header-origin and horizontal inset assertions.
+
+An unsaved weekly-threshold edit was mistaken for an applied setting because the
+prototype save button was below the fold. Its saved configuration still used the
+previous threshold, and the local controller's threshold response appeared as a
+terminal rate-limit error. The refined rule editor keeps Save & apply visible,
+shows draft versus saved global thresholds, and retains a store-owned draft across
+popover/tab recreation. Pending/failure feedback, Command-S, explicit discard and
+in-flight-edit protection keep saving deliberate and recoverable. Provider limits
+and routing policy are unchanged. Public fixtures also reset SwiftUI identity to
+ensure each requested tab actually renders during native layout verification.

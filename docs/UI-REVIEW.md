@@ -125,3 +125,22 @@ App and Rex UI control were unavailable, so these are static/owned-window checks
 not a live usability or normal-speed motion assessment. No Rex authorization
 animation was directly inspected. Real mouse/keyboard and accessibility coverage
 remain unverified.
+
+
+## 0.2.3 rounded clip and visible rule saves
+
+A user report showed that removing inherited native safe areas also removed too
+much breathing room. The explicit viewport now keeps a 10-point inset on all
+edges while preserving the synchronized window/background. Native checks require
+the header to remain near the top AND clear the rounded clip horizontally and
+vertically (126 checks across two local displays). Production fixtures reset view
+identity so every named tab renders and verify draft retention (100 checks).
+
+Rules now have a fixed Save & apply footer with textual dirty/pending/failure/
+applied states and the actual saved global thresholds. A store-owned editing
+session retains inputs across view recreation and failures and preserves edits
+made during an older save. The main agent inspected actual dark/light, 500×604
+and 360×480 renders of dirty, saving and failed states, plus a native popover.
+This was a scoped component refinement with self-review, not a new independent
+UX walkthrough. No provider/model request or live accessibility walkthrough was
+performed. The existing native menu presentation and orange active card remain.

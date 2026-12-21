@@ -24,7 +24,8 @@ the system material above the header.
 The content viewport has explicit dimensions. Before and after native presentation,
 synchronize the reused popover window with that viewport and fit its whole frame
 to the selected display. SwiftUI must not inherit native window safe-area padding
-above the header. The first open is placed before drawing; later opens retain
+above the header. An explicit 10-point inset keeps text and controls clear of
+the rounded clip on every edge without recreating a large empty top area. The first open is placed before drawing; later opens retain
 native animation. Long guide content scrolls instead of imposing a window minimum.
 
 The first screen has one main subject: the active route. Its main action switches
@@ -56,3 +57,10 @@ The final summary lists the actual routing scope and terminal choices. Use short
 step transitions, native action feedback and a one-time entrance; reduced motion
 makes these immediate. Light-mode mint controls use a darker shade for readable
 text and button contrast. New installations opt into opening at login.
+
+
+Rule editing uses a fixed, always-visible Save & apply footer. It reports unsaved,
+pending, failed and applied states in text and shows the saved global thresholds.
+The store owns the draft for the current app session, so popover dismissal and tab
+changes preserve edits. Only explicit save/Command-S changes service settings;
+explicit discard reloads them. Later edits survive slow or failed save responses.

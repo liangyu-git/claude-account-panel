@@ -5,6 +5,7 @@ import CoreGraphics
 enum PanelPlacement {
     static let preferredSize = CGSize(width: 510, height: 680)
     static let margin: CGFloat = 12
+    static let contentPadding: CGFloat = 10
     static let chromeAllowance = CGSize(width: 24, height: 36)
 
     static func screenIndex(containing point: CGPoint, frames: [CGRect], fallback: Int?) -> Int? {

@@ -76,6 +76,7 @@ struct AccountCard: View {
                 }.font(.system(size: 12)).foregroundStyle(colorScheme == .dark ? Color.orange : Color(red: 0.60, green: 0.31, blue: 0.03)).fixedSize(horizontal: false, vertical: true)
                 if let next = account.nextFetchAt, health == "query-cooldown" {
                     Text(p.text("Next lookup ", "下次查詢 ") + dateLabel(next, p)).font(.system(size: 12)).foregroundStyle(Color.primary.opacity(0.76))
+                    Text(p.text("Usage lookup only; model requests have separate limits.", "只影響用量查詢，不代表模型額度耗盡。")).font(.system(size: 11)).foregroundStyle(Color.secondary)
                 }
                 if let detail = account.authError, account.authStatus != "ready" { Text(detail).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
             }
@@ -170,7 +171,7 @@ struct PanelView: View {
                 }.padding(24).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .frame(width: layout.size.width, height: layout.size.height, alignment: .top)
+        .modifier(PanelViewport(size: layout.size))
         .background(Color(nsColor: .windowBackgroundColor).ignoresSafeArea())
         .tint(p.tint)
         .onExitCommand(perform: onClose)

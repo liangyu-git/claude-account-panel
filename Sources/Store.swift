@@ -8,6 +8,7 @@ final class PanelStore: ObservableObject {
     @Published var error: String?
     @Published var pending = Set<String>()
     var demo = false
+    var rulesDraft: SettingsDraft<RuleDraft>?
     var onChange: (() -> Void)?
     let directory = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/ClaudeAccountPanel")
     let firstLaunch = !FileManager.default.fileExists(atPath: FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/ClaudeAccountPanel/config.json").path)
