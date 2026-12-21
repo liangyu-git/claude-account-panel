@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     let store = PanelStore(), layout = PanelLayout()
     private var statusItem: NSStatusItem!
     private let popover = NSPopover()
+    private let geometry = PopoverGeometry()
     private var anchorWindow: MenuAnchorWindow!
     private var presentationScreen: NSScreen?
     private var observers: [NSObjectProtocol] = []
@@ -32,7 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         anchorWindow.isOpaque = false; anchorWindow.backgroundColor = .clear; anchorWindow.hasShadow = false
         anchorWindow.ignoresMouseEvents = true; anchorWindow.isMovable = false
         anchorWindow.contentView = NSView(frame: NSRect(x: 0, y: 0, width: 2, height: 1))
-        let hosting = PopoverContentController(rootView: PanelView(store: store, onClose: { [weak self] in self?.popover.performClose(nil) }).environmentObject(layout))
+        let hosting = PopoverContentController(rootView: PanelView(store: store, onClose: { [weak self] in self?.popover.performClose(nil) }, tab: store.demo ? demoArgument("--tab") ?? "accounts" : "accounts").environmentObject(layout))
         popover.hasFullSizeContent = true
         popover.contentViewController = hosting
         popover.behavior = .transient; popover.delegate = self
@@ -71,18 +72,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         let preferred = CGSize(width: store.p.panelWidth, height: store.p.panelMaxHeight)
         let size = PanelPlacement.contentSize(in: visible, preferred: preferred)
         presentationScreen = screen; layout.size = size
-        popover.contentViewController?.preferredContentSize = size
-        popover.contentViewController?.view.setFrameSize(size)
-        popover.contentSize = size
+        geometry.prepare(popover, size: size, visibleFrame: visible)
         anchorWindow.setFrame(NSRect(x: point.x - 1, y: point.y, width: 2, height: 1), display: false)
         anchorWindow.orderFrontRegardless()
-        popover.animates = !(store.p.reducedMotion || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+        // The first window is placed before drawing; later opens retain native motion.
+        popover.animates = geometry.hasPresented && !(store.p.reducedMotion || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
         popover.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .minY)
+        geometry.synchronize()
         popover.contentViewController?.view.window?.makeKey()
         store.refresh()
     }
     func popoverShouldDetach(_ popover: NSPopover) -> Bool { false }
     func popoverDidShow(_ notification: Notification) {
+        geometry.synchronize()
         guard store.demo, let path = demoArgument("--capture-popover"), let window = popover.contentViewController?.view.window else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
             capturePopoverDiagnostics(window, to: path + ".json")
@@ -93,7 +95,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             NSApp.terminate(nil)
         }
     }
-    func popoverDidClose(_ notification: Notification) { if !popover.isShown { anchorWindow.orderOut(nil) } }
+    func popoverDidClose(_ notification: Notification) { if !popover.isShown { geometry.stopObserving(); anchorWindow.orderOut(nil) } }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool { show(followMouse: false); return true }
 
     private func update() {

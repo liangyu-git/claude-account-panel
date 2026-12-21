@@ -1,28 +1,40 @@
-# Claude Account Panel 0.2.1 preview
+# Claude Account Panel 0.2.2 preview
 
-Fixes an exposed strip of system background above the menu panel. The popover now
-keeps one opaque background across its full window when SwiftUI content resizes.
-Native anchoring, corners, arrow, outside-click dismissal and account highlighting
-remain in place. Light/dark and repeated-resize coverage adds 40 frame/opacity
-assertions to the existing 114 core tests and 156 placement assertions.
+Fixes the menu panel opening outside the display or leaving a large empty area
+above its header. The actual native window and SwiftUI viewport now stay in sync
+across cold opens, data loading, size changes and repeated opens. The first open
+is placed before drawing; later opens retain native animation.
 
-Includes the [0.2.0 guided setup and status-line integration](https://github.com/liangyu-git/claude-account-panel/releases/tag/v0.2.0).
+The first-run guide now has a five-step rail, a compact terminal/account visual,
+directional step transitions and visible saving feedback. App and system reduced
+motion preferences make changes immediate. Footer actions stay visible on small
+displays, and repeated advance/save actions are guarded while saving.
+
+Verification includes 114 offline core tests, 427 placement assertions, 40 opaque
+surface assertions and actual native/production-view checks across local displays.
+Rendered guide screens and finite motion sequences were inspected; an independent
+visual/static UX review is recorded in the UI review notes. Live accessibility,
+clean-machine sign-in and real-provider requests remain unverified.
 
 ```sh
-brew install --cask liangyu-git/tap/claude-account-panel
+brew update
+brew upgrade --cask liangyu-git/tap/claude-account-panel
 ```
 
-Apple Silicon, macOS 14+. This is an ad hoc signed preview without Apple
-notarization; use Privacy & Security → Open Anyway if macOS blocks first launch.
-Homebrew upgrades run the restore/stop hook; reopen the panel and enable routing
-and scheduled wakeups when wanted. Login profiles, history and rules are retained.
+Apple Silicon, macOS 14+. Ad hoc signed preview without Apple notarization.
+Homebrew upgrades run the restore/stop hook; reopen the app and enable routing
+and scheduled wakeups when wanted. Login profiles, conversations and rules remain.
 
 ## 繁體中文
 
-修正面板頂端露出不同底色的色帶。改用涵蓋整個原生彈窗的不透明背景，內容縮放
-後仍完整覆蓋；保留原生定位、圓角、箭頭、點外收起與使用中帳號標示。新增深淺色
-與反覆縮放的 40 個背景／尺寸斷言，另有 114 個核心測試與 156 個定位斷言。
+修正首次開啟跑出螢幕、重新開啟後頂部出現大片空白。原生視窗與 SwiftUI 視口
+會在首次顯示、資料載入、尺寸變更與反覆開關時維持同步，整個視窗保持在所選
+螢幕內。首次先完成定位，後續保留原生開啟動畫。
 
-包含 0.2.0 的首次教學與狀態列整合。需 Apple Silicon、macOS 14 以上；預覽版尚未
-Apple 公證。Homebrew 升級會執行還原／停止服務，之後請重新開啟面板，依需要啟用
-轉送與定時喚醒；登入、對話與規則均保留。
+首次教學加入五步進度、精簡的終端機／帳號圖像、方向一致的短轉場與儲存回饋。
+支援系統與 App 的「減少動態效果」，小螢幕保留底部按鈕，儲存期間避免重複送出。
+
+保留 114 個離線核心測試，擴充為 427 個定位、40 個背景斷言及實際原生視窗測試。
+畫面與有限動畫序列已檢查；獨立視覺／靜態 UX 評審見 UI review 文件。尚未完成
+真實輔助使用、乾淨機器登入與模型請求驗證。此預覽版尚未 Apple 公證。
+Homebrew 升級後需重新啟用想使用的轉送與喚醒；登入、對話與規則保留。

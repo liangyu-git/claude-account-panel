@@ -16,8 +16,9 @@ in the README.
 | Packaged lifecycle smoke | Actual bundled Python helper started an empty LaunchAgent service, authenticated state read succeeded, uninstall removed the job, and only the test-created empty state was cleaned. Zero imported profiles/model requests; the working prototype was untouched. |
 | Published Homebrew lifecycle | v0.1.0 downloaded anonymously with matching SHA256; the cask exactly matched the release asset. Actual `brew install --cask --appdir=<isolated test directory>` and `brew uninstall --cask` succeeded. Bundled Python helper reported 0.1.0; installed ARM64 app signature remained valid. Authenticated service state succeeded with `/usr/bin/false` as the Claude executable. Uninstall restored an owned synthetic route, retained synthetic conversation/settings and recovery records, disabled scheduling and removed public jobs/app/CLI link. Only test-created state was cleaned. |
 | Published 0.2 Homebrew lifecycle | After explicitly removing this test cask’s trust, a fully qualified install automatically trusted only the named cask and installed 0.2.0 in an isolated app directory. Verified ARM64/signature/quarantine, installed Python helper/version, synthetic status-line delegation, authenticated service state and actual cask uninstall. Original statusLine/route/history were restored, scheduler/jobs/app/CLI removed, real user settings unchanged, and only synthetic test state cleaned. No model requests. |
-| Swift placement | 156 assertions across horizontal, vertical, negative-origin and short displays. |
+| Swift placement | 427 assertions across horizontal, vertical, negative-origin and short displays. |
 | Native popover surface | 40 repeated-resize/light/dark assertions verify that an opaque AppKit surface and its SwiftUI child cover the full content bounds. The synthetic native popover records window/content frames and renders its own background. Live prototype UI-only update measured matching 604-point heights while preserving the service PID and settings. |
+| Native first-open regression | A real NSPopover fixture failed before the fix with a 500×604 window around a 360×480 surface. After the fix, 90 checks across two local displays cover cold opens, data loading, reused sizes, full-window containment and header origin. A separate production PanelView fixture adds 64 checks for guide/accounts/preferences viewports. Assertion counts depend on connected displays. |
 | Swift/Python contract | Empty, ready, manual and changed-identity states decode; null configuration fields survive encoding; old service responses cannot replace a restarted service's state. |
 | UI evidence | Actual fictional SwiftUI light/dark 1x/2x, 500×603 and 360×500, account/rule/preferences/add/profile/wakeup forms; independent visual and static UX review. See [UI review](UI-REVIEW.md). |
 | TLS sanity | An unauthenticated HEAD to the fixed Anthropic root completed certificate verification and returned HTTP 404. No model or account request was sent. |
@@ -52,7 +53,7 @@ window and content frames matched within the selected screen's usable bounds.
 114 個 Python 測試涵蓋設定、規則、失效／限流、多帳號、串流、程序、排程及還原，
 並加入首次設定、只讀 profile 偵測、原始狀態列委派、空白輸出、第三方變更保留、
 逾時與設定／連線／狀態列一起還原；
-另有 20 帳號共 24,000 次狀態轉換、156 個螢幕定位斷言與 Swift／Python 資料契約。
+另有 20 帳號共 24,000 次狀態轉換、427 個螢幕定位斷言與 Swift／Python 資料契約。
 
 介面使用虛構資料實際渲染，經獨立視覺與靜態 UX 檢查；不把截圖當成真實操作通過。
 測試沒有執行真實模型或讀取鑰匙圈。安裝包需通過簽章、資源、雜湊、cask、唯讀 DMG

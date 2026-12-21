@@ -26,50 +26,48 @@ struct OnboardingView: View {
     @State private var adding = false
     @State private var editing: Account?
     @State private var appeared = false
+    @State private var movingForward = true
     var p: Preferences { store.p }
     var actionTint: Color { colorScheme == .light && p.accent == "mint" ? Color(red: 0, green: 0.45, blue: 0.40) : p.tint }
+    var motionDisabled: Bool { p.reducedMotion || reduceMotion }
     var candidates: [DiscoveredProfile] { store.state?.discoveredProfiles ?? [] }
     var accounts: [Account] { store.state?.accounts ?? [] }
     var titles: [String] { [p.text("Your first account", "匯入第一個帳號"), p.text("How accounts switch", "帳號如何切換"), p.text("Wake up on your schedule", "安排定時喚醒"), p.text("Your terminal, your choice", "終端機顯示，由你決定"), accounts.isEmpty ? p.text("Tour complete", "教學已完成") : p.text("Your setup at a glance", "確認你的設定")] }
     var firstImport: DiscoveredProfile? { step == 0 && accounts.isEmpty ? candidates.first { $0.id == selected && !$0.imported } : nil }
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                Text(p.text("SETUP & GUIDED TOUR", "首次設定與教學")).font(.system(size: 11, weight: .bold)).foregroundStyle(actionTint)
-                Spacer()
-                Text("\(step + 1) / 5").monospacedDigit().foregroundStyle(Color.primary.opacity(0.72))
-            }.padding(.horizontal, 22).padding(.top, 14)
-            ProgressView(value: Double(step + 1), total: 5).padding(.horizontal, 22).padding(.top, 10)
-            ScrollView {
+            stepRail
+            ScrollViewReader { scroll in
+              ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    if step == 0 {
-                        Image(systemName: "person.crop.circle.badge.plus").font(.system(size: 32, weight: .medium)).foregroundStyle(p.tint)
-                        Text(titles[step]).font(.system(size: 25, weight: .bold, design: .rounded)).fixedSize(horizontal: false, vertical: true)
-                    } else {
-                        HStack(spacing: 12) {
-                            Image(systemName: ["person.crop.circle.badge.plus", "arrow.triangle.swap", "sun.max", "terminal", "checkmark.circle.fill"][step]).font(.system(size: 24, weight: .medium)).foregroundStyle(p.tint)
-                            Text(titles[step]).font(.system(size: 22, weight: .bold, design: .rounded)).fixedSize(horizontal: false, vertical: true)
-                        }
+                    if layout.size.height >= 560 {
+                        OnboardingIllustration(step: step, tint: actionTint, reducedMotion: motionDisabled,
+                            profile: store.state?.active?.config.name ?? accounts.first?.config.name ?? p.text("Your account", "你的帳號"), p: p).id(step)
                     }
+                    Text(titles[step]).font(.system(size: 24, weight: .bold, design: .rounded)).fixedSize(horizontal: false, vertical: true)
                     if !store.online { offline }
                     else { page }
                     if store.online && step > 0 && step < 4 {
                         Button(p.text("Reload saved choices", "重新載入已儲存選項")) { store.request(completion: { success in if success { loadChoices() } }) }
                             .buttonStyle(.borderless).font(.callout).disabled(saving)
                     }
-                }.padding(22).frame(maxWidth: .infinity, alignment: .leading)
+                }.padding(22).frame(maxWidth: .infinity, alignment: .leading).id("guide-content")
                     .opacity(appeared ? 1 : 0)
+                    .offset(x: appeared || motionDisabled ? 0 : movingForward ? 12 : -12)
+              }
+              .onChange(of: step) { _, _ in scroll.scrollTo("guide-content", anchor: .top) }
             }
             Divider()
             HStack(spacing: 10) {
                 if step > 0 { Button(p.text("Back", "上一步")) { move(to: step - 1) }.disabled(saving) }
                 Button(p.text("Finish later", "稍後再設定")) { complete("accounts") }.buttonStyle(.borderless).disabled(saving || !store.online)
                 Spacer(minLength: 4)
+                if saving { ProgressView().controlSize(.small).accessibilityLabel(p.text("Saving your choice", "正在儲存選項")) }
                 if let candidate = firstImport {
                     Button(saving ? p.text("Importing…", "匯入中…") : p.text("Import & continue", "同意匯入並繼續")) { importProfile(candidate, advance: true) }
                         .buttonStyle(.borderedProminent).disabled(saving || !store.online || name.trimmingCharacters(in: .whitespaces).isEmpty)
                 } else if step < 4 {
-                    Button(saving ? p.text("Saving…", "儲存中…") : p.text("Continue", "繼續")) { next() }
+                    Button(saving ? p.text("Saving…", "儲存中…") : step == 1 && !accounts.isEmpty ? p.text("Save routing choices", "儲存轉送選擇") : p.text("Continue", "繼續")) { next() }
                         .buttonStyle(.borderedProminent).disabled(saving || !store.online || (step == 1 && (routing && sharing.isEmpty || min(threshold, weeklyThreshold) <= (store.state?.hysteresisPoints ?? 5))))
                 } else {
                     Button(saving ? p.text("Saving…", "儲存中…") : p.text("Open accounts", "開啟帳號面板")) { complete("accounts") }
@@ -77,16 +75,44 @@ struct OnboardingView: View {
                 }
             }.padding(18)
         }
-        .animation(p.reducedMotion || reduceMotion ? nil : .easeInOut(duration: 0.16), value: step)
         .tint(actionTint)
-        .onAppear { initialize(); withAnimation(p.reducedMotion || reduceMotion ? nil : .easeOut(duration: 0.18)) { appeared = true } }
+        .onAppear { initialize() }
+        .task(id: step) {
+            if motionDisabled { appeared = true; return }
+            appeared = false
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.24)) { appeared = true }
+        }
         .onChange(of: store.online) { _, _ in initialize() }
+        .onReceive(NotificationCenter.default.publisher(for: .capDemoContinueGuide)) { _ in if store.demo { next() } }
         .onChange(of: selected) { _, value in if let profile = candidates.first(where: { $0.id == value }) { name = profile.name } }
         .sheet(isPresented: $adding, onDismiss: { loadChoices() }) { AddAccountView(store: store).environmentObject(layout) }
         .sheet(item: $editing, onDismiss: { draftRevision = store.state?.revision ?? draftRevision }) { AccountEditor(store: store, account: $0, initialPage: "wakeup").environmentObject(layout) }
         .alert(p.text("Your changes need attention", "請檢查這項設定"), isPresented: Binding(get: { store.error != nil && !adding && editing == nil }, set: { if !$0 { store.error = nil } })) {
             Button(p.text("Keep editing", "繼續設定")) { store.error = nil }
         } message: { Text(store.error ?? "") }
+    }
+    private var stepRail: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(p.text("MAKE IT YOURS", "設定你的使用方式")).font(.system(size: 10, weight: .bold)).tracking(1).foregroundStyle(actionTint)
+                Spacer()
+                Text(p.text("Step \(step + 1) of 5", "第 \(step + 1) 步，共 5 步")).font(.system(size: 11)).monospacedDigit().foregroundStyle(.secondary)
+            }
+            HStack(spacing: 6) {
+                ForEach(0..<5) { index in
+                    HStack(spacing: 6) {
+                        ZStack {
+                            Circle().fill(index <= step ? actionTint : Color.primary.opacity(0.08))
+                            if index < step { Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)) }
+                            else { Text("\(index + 1)").font(.system(size: 10, weight: .semibold)).monospacedDigit() }
+                        }.foregroundStyle(index <= step ? Color(nsColor: .windowBackgroundColor) : Color.secondary).frame(width: 22, height: 22)
+                        if index < 4 { Capsule().fill(index < step ? actionTint.opacity(0.65) : Color.primary.opacity(0.08)).frame(height: 2) }
+                    }
+                }
+            }.animation(motionDisabled ? nil : .easeInOut(duration: 0.24), value: step).accessibilityHidden(true)
+        }.padding(.horizontal, 22).padding(.top, 10).padding(.bottom, 2)
     }
     private var offline: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -126,17 +152,10 @@ struct OnboardingView: View {
             if accounts.isEmpty { Button(p.text("Explore without importing", "先不匯入，繼續教學")) { move(to: 1) }.buttonStyle(.borderless).disabled(saving) }
             note(p.text("Continue without importing to explore first. Shared routing, wakeups and terminal changes require their own choices.", "也可以先不匯入，繼續了解功能。共用轉送、定時喚醒與終端機顯示會分別讓你選擇。"), icon: "hand.raised")
         } else if step == 1 {
-            Text(p.text("The Rules tab sets your preferred account, 5-hour and 7-day thresholds, fallback order and return-after-reset behavior. Manual Use buttons live in Accounts.", "「規則」設定優先帳號、5 小時／7 天門檻、遞補順序與重設後切回；「帳號」中的「使用」按鈕可手動指定。"))
+            Text(p.text("Choose which profiles share account selection. Set your preferred account and thresholds below; advanced choices live in Rules.", "選擇哪些目錄共用帳號選擇。下方可設定優先帳號與門檻，進階選項在「規則」。"))
             if accounts.isEmpty { note(p.text("Add an account first to enable routing. You can still finish the tour.", "先新增帳號才能啟用轉送，現在仍可完成教學。"), icon: "person.crop.circle.badge.plus") }
             else {
                 if accounts.count < 2 { Button(p.text("Add a second account…", "新增第二個帳號…")) { adding = true }.buttonStyle(.borderless) }
-                Picker(p.text("Preferred account", "優先帳號"), selection: $preferred) { ForEach(accounts.filter { $0.config.enabled }) { Text($0.config.name).tag($0.id) } }
-                DisclosureGroup(isExpanded: $thresholdsExpanded) {
-                    Stepper(p.text("5-hour switch threshold: \(threshold)%", "5 小時切換門檻：\(threshold)%"), value: $threshold, in: 1...100)
-                    Stepper(p.text("7-day switch threshold: \(weeklyThreshold)%", "7 天切換門檻：\(weeklyThreshold)%"), value: $weeklyThreshold, in: 1...100)
-                } label: { Text(p.text("Thresholds: 5h \(threshold)% · 7d \(weeklyThreshold)%", "切換門檻：5 小時 \(threshold)% · 7 天 \(weeklyThreshold)%")) }
-                if min(threshold, weeklyThreshold) <= (store.state?.hysteresisPoints ?? 5) { Text(p.text("Thresholds must exceed the re-entry margin. Advanced settings are in Rules.", "門檻需高於重新選用緩衝值；進階選項可到「規則」修改。")).font(.callout).foregroundStyle(.orange) }
-                note(p.text("Shared routing sends these conversations through the selected account and its organization. Existing gateways are kept; a conflict can be resolved later while you stay in monitoring mode.", "共用轉送會讓這些對話使用選取的帳號及其所屬組織。原本的 gateway 會保留；如有衝突，可先維持監控、稍後再處理。"), icon: "arrow.triangle.branch")
                 VStack(alignment: .leading, spacing: 10) {
                     Toggle(p.text("Enable shared account routing", "啟用共用帳號轉送"), isOn: $routing)
                     Text(routing ? p.text("Applies to: ", "作用範圍：") + (sharing.isEmpty ? p.text("choose below", "請在下方勾選") : accounts.filter { sharing.contains($0.id) }.map { $0.config.name }.joined(separator: ", ")) : p.text("Off: all profiles keep their existing connection.", "已關閉：所有目錄均維持原連線。")).font(.callout)
@@ -145,8 +164,16 @@ struct OnboardingView: View {
                         Toggle(account.config.name, isOn: membership(account.id, in: $sharing))
                     }
                     if sharing.isEmpty { Text(p.text("Choose at least one profile, or turn routing off to continue monitoring.", "請勾選至少一個目錄；也可以關閉轉送，先繼續監控。")).font(.callout).foregroundStyle(.orange) }
+                    Text(p.text("Conversations use the selected account and its organization.", "對話會使用選取的帳號及其所屬組織。")).font(.system(size: 11)).foregroundStyle(Color.secondary)
                     }
                 }.padding(12).frame(maxWidth: .infinity, alignment: .leading).background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 10))
+                Picker(p.text("Preferred account", "優先帳號"), selection: $preferred) { ForEach(accounts.filter { $0.config.enabled }) { Text($0.config.name).tag($0.id) } }
+                DisclosureGroup(isExpanded: $thresholdsExpanded) {
+                    Stepper(p.text("5-hour switch threshold: \(threshold)%", "5 小時切換門檻：\(threshold)%"), value: $threshold, in: 1...100)
+                    Stepper(p.text("7-day switch threshold: \(weeklyThreshold)%", "7 天切換門檻：\(weeklyThreshold)%"), value: $weeklyThreshold, in: 1...100)
+                } label: { Text(p.text("Thresholds: 5h \(threshold)% · 7d \(weeklyThreshold)%", "切換門檻：5 小時 \(threshold)% · 7 天 \(weeklyThreshold)%")) }
+                if min(threshold, weeklyThreshold) <= (store.state?.hysteresisPoints ?? 5) { Text(p.text("Thresholds must exceed the re-entry margin. Advanced settings are in Rules.", "門檻需高於重新選用緩衝值；進階選項可到「規則」修改。")).font(.callout).foregroundStyle(.orange) }
+                note(p.text("Shared routing sends these conversations through the selected account and its organization. Existing gateways are kept; a conflict can be resolved later while you stay in monitoring mode.", "共用轉送會讓這些對話使用選取的帳號及其所屬組織。原本的 gateway 會保留；如有衝突，可先維持監控、稍後再處理。"), icon: "arrow.triangle.branch")
                 if accounts.count < 2 { note(p.text("One account can be monitored. Add a second in Accounts to make automatic fallback possible.", "一個帳號可以監控用量；到「帳號」新增第二個帳號後，才能自動遞補。"), icon: "person.2") }
             }
         } else if step == 2 {
@@ -184,6 +211,8 @@ struct OnboardingView: View {
         } else {
             Text(p.text("Your settings are saved. The orange account is selected; Monitoring means existing connections are still in place.", "設定已儲存。橘色卡片代表選取的帳號；顯示「監控模式」時，仍維持原本的連線。"))
             if let state = store.state {
+                Label(p.text("Selected account: ", "選取的帳號：") + (state.active?.config.name ?? p.text("None yet", "尚未選取")), systemImage: "person.crop.circle.fill")
+                    .fontWeight(.semibold).foregroundStyle(colorScheme == .light ? Color(red: 0.60, green: 0.31, blue: 0.03) : Color.orange)
                 Label(state.routingEnabled ? p.text("Shared routing on", "共用轉送已開啟") : p.text("Monitoring; existing routes retained", "監控模式，保留原連線"), systemImage: state.routingEnabled ? "arrow.triangle.swap" : "chart.bar")
                 if state.routingEnabled {
                     Text(p.text("Profiles: ", "作用目錄：") + accounts.filter { $0.config.enabled && $0.config.routeSessions }.map { $0.config.name }.joined(separator: ", ")).font(.callout)
@@ -229,12 +258,20 @@ struct OnboardingView: View {
         labels = Set(accounts.filter { $0.config.statusLineEnabled == true }.map(\.id))
     }
     private func move(to next: Int, settings: [String: Any] = [:]) {
-        guard let state = store.state else { return }
+        guard !saving, (0...4).contains(next), let state = store.state else { return }
         saving = true
         var value = settings; value["onboardingStep"] = next
-        store.save(value, revision: settings.isEmpty ? state.revision : draftRevision) { success in saving = false; if success { step = next; loadChoices() } }
+        store.save(value, revision: settings.isEmpty ? state.revision : draftRevision) { success in
+            saving = false
+            if success {
+                movingForward = next > step
+                step = next
+                loadChoices()
+            }
+        }
     }
     private func next() {
+        guard !saving, step < 4 else { return }
         if step == 1, !accounts.isEmpty {
             var values: [String: Any] = ["thresholdFiveHour": threshold, "thresholdSevenDay": weeklyThreshold, "routingEnabled": routing]
             if !preferred.isEmpty { values["preferredAccount"] = preferred }
@@ -246,6 +283,7 @@ struct OnboardingView: View {
         } else { move(to: step + 1) }
     }
     private func importProfile(_ profile: DiscoveredProfile, advance: Bool = false) {
+        guard !saving else { return }
         saving = true
         store.act("add-account", extra: ["name": name, "configDir": profile.configDir.map { $0 as Any } ?? NSNull()]) { success in
             saving = false
@@ -253,7 +291,7 @@ struct OnboardingView: View {
         }
     }
     private func complete(_ target: String) {
-        guard let state = store.state else { return }
+        guard !saving, let state = store.state else { return }
         saving = true
         var prefs = state.preferences
         if step == 4 { prefs.launchAtLogin = launchAtLogin }
@@ -264,5 +302,46 @@ struct OnboardingView: View {
                 finish(target)
             }
         }
+    }
+}
+
+/// A compact, finite illustration of the choice on this page, not a loading gate.
+private struct OnboardingIllustration: View {
+    let step: Int
+    let tint: Color
+    let reducedMotion: Bool
+    let profile: String
+    let p: Preferences
+    @State private var entered = false
+    private var source: String { ["terminal", "person.crop.circle", "clock", "terminal", "checkmark"][step] }
+    private var destination: String { ["person.crop.circle.badge.checkmark", "arrow.triangle.swap", "sun.max", "text.alignleft", "person.2.fill"][step] }
+    private var caption: String {
+        [p.text("Your login stays in place", "登入與對話，保留原位"), p.text("One choice. Your next request.", "一次選取，套用至下一個請求"),
+         p.text("A schedule for every account", "每個帳號，都有自己的時間"), p.text("A clear name in your terminal", "在終端機，看清使用中的帳號"), p.text("You're in control", "所有選項，由你掌握")][step]
+    }
+    var body: some View {
+        HStack(spacing: 14) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 13).fill(tint.opacity(0.10))
+                Image(systemName: source).font(.system(size: 25, weight: .medium))
+            }.frame(width: step == 0 || step == 4 ? 56 : 36, height: step == 0 || step == 4 ? 56 : 36).scaleEffect(entered || reducedMotion ? 1 : 0.94)
+            Image(systemName: "arrow.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(tint.opacity(0.55))
+                .offset(x: entered || reducedMotion ? 0 : -6)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 7) {
+                    Image(systemName: destination).font(.system(size: 16, weight: .semibold))
+                    Text(step == 3 ? "profile:" + profile : step == 4 ? p.text("Ready when you are", "準備就緒") : p.text("Claude Accounts", "Claude Accounts"))
+                        .font(.system(size: 12, weight: .semibold, design: step == 3 ? .monospaced : .default)).lineLimit(1).truncationMode(.middle)
+                }
+                Text(caption).font(.system(size: 11)).foregroundStyle(Color.secondary).fixedSize(horizontal: false, vertical: true)
+            }.offset(x: entered || reducedMotion ? 0 : -8).opacity(entered || reducedMotion ? 1 : 0)
+                .animation(reducedMotion ? nil : .spring(response: 0.32, dampingFraction: 0.88).delay(0.06), value: entered)
+            Spacer(minLength: 0)
+        }.foregroundStyle(tint).padding(14).frame(maxWidth: .infinity, alignment: .leading)
+            .background(tint.opacity(0.035), in: RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(tint.opacity(0.12)))
+            .animation(reducedMotion ? nil : .spring(response: 0.32, dampingFraction: 0.88), value: entered)
+            .onAppear { entered = true }
+            .accessibilityElement(children: .ignore).accessibilityLabel(caption)
     }
 }

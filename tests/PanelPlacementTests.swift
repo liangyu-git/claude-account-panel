@@ -33,10 +33,20 @@ struct PanelPlacementTests {
                 precondition(point.x > visible.minX && point.x < visible.maxX && point.y == visible.maxY, "The menu anchor must remain on the selected display below the menu bar")
                 precondition(size.width > 0 && size.height > 0)
                 checks += 5
+                for origin in [CGPoint(x: visible.minX - 300, y: visible.minY - 200), CGPoint(x: visible.maxX + 40, y: visible.maxY + 90), visible.origin] {
+                    let frame = PanelPlacement.clampedWindowFrame(CGRect(origin: origin, size: size), in: visible)
+                    precondition(visible.contains(frame), "Clamp the actual native window on displays with any origin")
+                    precondition(frame.size == size, "A fitting popover keeps its requested size")
+                    precondition(PanelPlacement.clampedWindowFrame(frame, in: visible) == frame, "Repeated settlement must be stable")
+                    checks += 3
+                }
             }
         }
         let short = PanelPlacement.contentSize(in: CGRect(x: 0, y: 0, width: 1280, height: 560))
         precondition(short.height == 500, "A short display must shrink the content and reserve native popover chrome")
+        let tiny = CGRect(x: -20, y: -30, width: 50, height: 40)
+        precondition(PanelPlacement.clampedWindowFrame(CGRect(x: 100, y: 100, width: 700, height: 800), in: tiny) == tiny)
+        checks += 1
         print("Menu popover placement: \(checks + 1) assertions passed across horizontal, vertical, negative-origin, and short display layouts.")
     }
 }

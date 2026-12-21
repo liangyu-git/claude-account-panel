@@ -13,12 +13,13 @@ func capturePopoverDiagnostics(_ window: NSWindow, to path: String) {
         return data
     }
     let value: [String: Any] = ["windowFrame": rect(window.frame), "contentLayoutRect": rect(window.contentLayoutRect),
+                              "minimumSize": [window.minSize.width, window.minSize.height],
                               "content": window.contentView.map(tree) ?? [:]]
     if let bytes = try? JSONSerialization.data(withJSONObject: value, options: [.prettyPrinted, .sortedKeys]) { try? bytes.write(to: URL(fileURLWithPath: path)) }
 }
 
 @available(macOS 14.4, *)
-func captureDemoWindow(_ window: NSWindow, to path: String, scale: Double) {
+func captureDemoWindow(_ window: NSWindow, to path: String, scale: Double, completion: (() -> Void)? = nil) {
     // The current-process API exposes only surfaces capturable without TCC consent.
     // No desktop, other application window, or real account data is captured.
     SCShareableContent.getCurrentProcessShareableContent { content, error in
@@ -31,9 +32,39 @@ func captureDemoWindow(_ window: NSWindow, to path: String, scale: Double) {
             do { try NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: path)) }
             catch { fatalError("Cannot save own-window render") }
             print("Rendered actual synthetic SwiftUI window at \(Int(scale))x")
-            DispatchQueue.main.async { NSApp.terminate(nil) }
+            DispatchQueue.main.async { if let completion { completion() } else { NSApp.terminate(nil) } }
         }
     }
+}
+
+extension Notification.Name { static let capDemoContinueGuide = Notification.Name("cap.demo.continue-guide") }
+
+/// Synthetic-only evidence: finite entrance frames, then the production next action.
+@available(macOS 14.4, *)
+func captureGuideMotion(_ window: NSWindow, directory: String, scale: Double) {
+    let root = URL(fileURLWithPath: directory, isDirectory: true)
+    try! FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    var records: [[String: Any]] = []
+    var phase = "entrance", index = 0
+    var started = ProcessInfo.processInfo.systemUptime
+    func frame() {
+        let filename = "\(phase)-\(index).png"
+        records.append(["file": filename, "phase": phase, "elapsedMS": Int((ProcessInfo.processInfo.systemUptime - started) * 1000)])
+        captureDemoWindow(window, to: root.appendingPathComponent(filename).path, scale: scale) {
+            index += 1
+            if index < 4 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) { frame() } }
+            else if phase == "entrance" {
+                phase = "next-step"; index = 0; started = ProcessInfo.processInfo.systemUptime
+                NotificationCenter.default.post(name: .capDemoContinueGuide, object: nil)
+                DispatchQueue.main.async { frame() }
+            } else {
+                let bytes = try! JSONSerialization.data(withJSONObject: records, options: [.prettyPrinted, .sortedKeys])
+                try! bytes.write(to: root.appendingPathComponent("timing.json"))
+                NSApp.terminate(nil)
+            }
+        }
+    }
+    DispatchQueue.main.async { frame() }
 }
 
 func demoArgument(_ name: String) -> String? {
@@ -50,6 +81,7 @@ func loadDemo(into store: PanelStore) {
         var preferences = value["preferences"] as! [String: Any]
         preferences["language"] = demoArgument("--language") ?? "en"
         preferences["appearance"] = demoArgument("--appearance") ?? "dark"
+        if CommandLine.arguments.contains("--reduced-motion") { preferences["reducedMotion"] = true }
         value["preferences"] = preferences
         var accounts = value["accounts"] as! [[String: Any]]
         for i in accounts.indices {
@@ -99,6 +131,11 @@ func renderDemo(to path: String) {
     window.contentView = hosting
     window.orderFrontRegardless()
     window.makeKey()
+    if let directory = demoArgument("--motion-frames"), #available(macOS 14.4, *) {
+        captureGuideMotion(window, directory: directory, scale: Double(demoArgument("--scale") ?? "1") ?? 1)
+        NSApp.run()
+        return
+    }
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
         hosting.layoutSubtreeIfNeeded()
         let scale = Double(demoArgument("--scale") ?? "2") ?? 2

@@ -170,7 +170,7 @@ struct PanelView: View {
                 }.padding(24).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .frame(width: layout.size.width, height: layout.size.height, alignment: .top)
         .background(Color(nsColor: .windowBackgroundColor).ignoresSafeArea())
         .tint(p.tint)
         .onExitCommand(perform: onClose)

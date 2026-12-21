@@ -22,4 +22,12 @@ enum PanelPlacement {
     static func anchorPoint(in visibleFrame: CGRect, preferredX: CGFloat) -> CGPoint {
         CGPoint(x: min(max(preferredX, visibleFrame.minX + 1), visibleFrame.maxX - 1), y: visibleFrame.maxY)
     }
+
+    static func clampedWindowFrame(_ frame: CGRect, in visibleFrame: CGRect) -> CGRect {
+        let width = min(frame.width, visibleFrame.width)
+        let height = min(frame.height, visibleFrame.height)
+        return CGRect(x: min(max(frame.minX, visibleFrame.minX), visibleFrame.maxX - width),
+                      y: min(max(frame.minY, visibleFrame.minY), visibleFrame.maxY - height),
+                      width: width, height: height)
+    }
 }
