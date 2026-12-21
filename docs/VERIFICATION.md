@@ -7,9 +7,11 @@ in the README.
 
 | Evidence | Scope |
 | --- | --- |
-| Python unittest suite | 117 tests: config/revisions, usage/backoff, rules, storage/rollback, DST/claims, delegated auth, runtime, lifecycle, real loopback transport, isolated service process, profile discovery, onboarding and terminal integration. |
+| Python unittest suite | 130 tests: config/revisions, usage/backoff, rules, storage/rollback, DST/claims, delegated auth, runtime, lifecycle, real loopback transport, isolated service process, profile discovery, onboarding and terminal integration. |
 | First run and terminal integration | Read-only suggestions never open credential files; import leaves source files in place; setup progress and completion persist. Real subprocesses verify original command/stdin/cwd/ANSI/model/context/cost preservation, blank output, optional creation, ownership conflicts, local switching, stale heartbeat, three-second timeout, corrupt-record retention, combined config/route/status-line rollback and uninstall restoration. |
 | Seeded account simulation | 24,000 transitions across 20 accounts, including quota, auth/provider failure and switching states. |
+| Ranked return | Fresh-reset 3→2→1 recovery, strict rank independent of legacy preference, cooldown/emergency, stale/disabled/invalid/provider-paused ranks, manual pins, conflicting settings, and 1,000 seeded order/eligibility scenarios across 20 accounts. Atomic complete-list saves, stale revisions, malformed/conflicting edits and append-after-removal are covered. |
+| Native account ordering | Actual NSItemProvider own-process payload round trip, session nonce validation, missing/removed targets, bounded payload, stable-ID movement and 1,000 moves across 100 IDs. This does not establish a real mouse drag or VoiceOver walkthrough. |
 | Concurrent settings | 120 serialized store writes and 150 racing manual selection updates with monotonic revisions. |
 | Streaming/control | Concurrent pinned streams, available separate control capacity, definite 401/429 failover, no partial replay, malformed chunk/gzip/Host/Origin/auth rejection. |
 | Process/lifecycle | Fake CLI timeout/group cleanup, paused repeated auth failure, manual/scheduled wakeup overlap, literal prompt arguments, restore-before-uninstall and failed-restore retention. |
@@ -52,7 +54,7 @@ window and content frames matched within the selected screen's usable bounds.
 ## 繁體中文
 
 本機使用 Apple Silicon、macOS 26.0.1 與 Homebrew Python 3.13.18 驗證。
-117 個 Python 測試涵蓋設定、規則、失效／限流、多帳號、串流、程序、排程及還原，
+130 個 Python 測試涵蓋設定、規則、失效／限流、多帳號、串流、程序、排程及還原，
 並加入首次設定、只讀 profile 偵測、原始狀態列委派、空白輸出、第三方變更保留、
 逾時與設定／連線／狀態列一起還原；
 另有 20 帳號共 24,000 次狀態轉換、427 個螢幕定位斷言與 Swift／Python 資料契約。
@@ -74,3 +76,18 @@ cask 同樣使用的 Homebrew Python 驗證。`brew fetch` 與 style 通過；�
 實際從未信任狀態執行完整名稱的 Homebrew 安裝，會自動信任單一 cask；移除時已驗證
 合成狀態列／路由還原、歷史保留、排程停用，真實使用者設定未變更。GUI 首次允許與
 完整滑鼠／鍵盤走查仍未執行，測試沒有移除 quarantine。
+
+## 0.3.0 ranked-return evidence
+
+The actual three-account rule view was rendered at 500×604 and 360×480, in
+light/dark English/Traditional Chinese and at Retina scale. The three rows fit at
+the normal size; at the smallest size the form scrolls above the fixed save bar.
+No credentials or real profiles appear in these images. Running stream transport
+is unchanged and covered by the existing pinned-stream tests. The private local
+installation separately adopted the policy after a naturally idle window; its
+rank-3 to rank-2 recovery was observed without a test model request. That local
+observation is not a clean-machine public-package test.
+
+0.3.0 新增 1,000 次順位／可用性模擬，並驗證原生拖曳資料往返、100 個 ID 共
+1,000 次移動、完整清單驗證、衝突與過期版本不部分儲存。一般尺寸可見三列，
+最小視窗捲動表單且固定保留儲存列。實際滑鼠拖曳與 VoiceOver 仍待互動驗證。

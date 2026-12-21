@@ -28,7 +28,9 @@ struct AccountEditor: View {
                         TextField(p.text("Name", "名稱"), text: $draft.name)
                         TextField(p.text("Menu label", "選單列縮寫"), text: $draft.shortLabel)
                         Toggle(p.text("Enabled", "啟用帳號"), isOn: $draft.enabled)
-                        Stepper(p.text("Priority: \(draft.priority)", "遞補順序：\(draft.priority)"), value: $draft.priority, in: 0...1000)
+                        if store.state?.returnPolicy != "priority" {
+                            Stepper(p.text("Priority: \(draft.priority)", "遞補順序：\(draft.priority)"), value: $draft.priority, in: 0...1000)
+                        } else { Text(p.text("Drag account ranks in Rules.", "到「規則」拖曳調整帳號順位。")).font(.caption).foregroundStyle(.secondary) }
                         Picker(p.text("Color", "帳號顏色"), selection: $draft.color) { ForEach(["mint", "blue", "violet", "amber", "rose", "slate"], id: \.self) { Text(p.colorName($0)).tag($0) } }
                     }
                     Section(p.text("Shared session routing", "共用帳號切換")) {
@@ -145,15 +147,19 @@ struct RuleDraft: Equatable {
     var returnAfterReset: Bool, models: Bool
     var fallback: String, unknown: String
     var attempts: Int, wakeups: Int
+    var returnPolicy: String, accountOrder: [String]
     init(_ s: PanelState) {
         preferred = s.preferredAccount; fiveHour = s.thresholdFiveHour; sevenDay = s.thresholdSevenDay
         cooldown = s.switchCooldownSeconds; hysteresis = s.hysteresisPoints; poll = s.pollSeconds; freshness = s.usageFreshSeconds
         returnAfterReset = s.returnAfterReset; models = s.includeModelLimits; fallback = s.fallbackPolicy; unknown = s.unknownUsagePolicy
         attempts = s.maxFailoverAttempts; wakeups = s.maxConcurrentWakeups
+        returnPolicy = s.returnPolicy ?? "preferred"
+        accountOrder = s.accounts.sorted { ($0.config.priority, $0.id) < ($1.config.priority, $1.id) }.map(\.id)
     }
     var payload: [String: Any] { ["preferredAccount": preferred, "thresholdFiveHour": fiveHour, "thresholdSevenDay": sevenDay,
         "switchCooldownSeconds": cooldown, "hysteresisPoints": hysteresis, "pollSeconds": poll, "usageFreshSeconds": freshness,
-        "returnAfterReset": returnAfterReset, "includeModelLimits": models, "fallbackPolicy": fallback, "unknownUsagePolicy": unknown,
+        "returnAfterReset": returnPolicy == "priority" ? true : returnAfterReset, "returnPolicy": returnPolicy, "accountOrder": accountOrder,
+        "includeModelLimits": models, "fallbackPolicy": returnPolicy == "priority" ? "priority" : fallback, "unknownUsagePolicy": unknown,
         "maxFailoverAttempts": attempts, "maxConcurrentWakeups": wakeups] }
 }
 
@@ -170,20 +176,31 @@ struct RulesView: View {
     var body: some View {
         VStack(spacing: 0) {
             Form {
+                Section(p.text("Account rank", "帳號順位")) {
+                    Toggle(p.text("Return to the highest available rank", "較前順位可用時自動切回"), isOn: Binding(get: { editor.value.returnPolicy == "priority" }, set: { editor.value.returnPolicy = $0 ? "priority" : "preferred"; if $0 { editor.value.returnAfterReset = true; editor.value.fallback = "priority" } }))
+                    if editor.value.returnPolicy == "priority" {
+                        AccountOrderEditor(accounts: state.accounts.sorted { ($0.config.priority, $0.id) < ($1.config.priority, $1.id) }.map { RankedAccount(id: $0.id, name: $0.config.name, enabled: $0.config.enabled) }, order: $editor.value.accountOrder, chinese: p.isChinese, reducedMotion: p.reducedMotion)
+                        Text(p.text("Drag to rank 1, 2, 3… and save. Ranked mode returns to any recovered higher rank after fresh quota confirmation and the return cooldown. Running replies keep their account.", "拖曳排成 1、2、3… 後儲存。順位模式會在新用量確認可用、並經過切回冷卻後，回到較前順位；進行中的回覆維持原帳號。")).font(.caption).foregroundStyle(.secondary)
+                    } else {
+                        Text(p.text("Uses the preferred account and fallback settings below. Enable ranked return to drag accounts into a fixed order.", "目前使用下方的優先帳號與遞補設定。開啟順位切回後，可拖曳帳號設定固定順序。")).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
                 Section(p.text("Automatic selection", "自動選擇")) {
+                    if editor.value.returnPolicy != "priority" {
                     Picker(p.text("Preferred account", "優先帳號"), selection: $editor.value.preferred) {
                         if state.accounts.isEmpty { Text(p.text("Add an account first", "請先新增帳號")).tag("") }
                         ForEach(state.accounts.filter { $0.config.enabled }) { Text($0.config.name).tag($0.id) }
                     }
+                    }
                     Stepper(p.text("5-hour threshold: \(editor.value.fiveHour)%", "5 小時門檻：\(editor.value.fiveHour)%"), value: $editor.value.fiveHour, in: 1...100)
                     Stepper(p.text("7-day threshold: \(editor.value.sevenDay)%", "7 天門檻：\(editor.value.sevenDay)%"), value: $editor.value.sevenDay, in: 1...100)
-                    Toggle(p.text("Return to preferred after verified reset", "確認重設後回到優先帳號"), isOn: $editor.value.returnAfterReset)
+                    if editor.value.returnPolicy != "priority" { Toggle(p.text("Return to preferred after verified reset", "確認重設後回到優先帳號"), isOn: $editor.value.returnAfterReset) }
                     Toggle(p.text("Include available model-specific limits", "納入已取得的個別模型額度"), isOn: $editor.value.models)
                     Text(p.text("Save & apply makes edits effective. Local thresholds do not change provider limits; account overrides still take precedence.", "按「儲存並套用」後才會生效。本機門檻不會改變服務端限制，個別帳號的自訂門檻仍優先。")).font(.caption).foregroundStyle(.secondary)
-                    Picker(p.text("Fallback order", "遞補方式"), selection: $editor.value.fallback) {
+                    if editor.value.returnPolicy != "priority" { Picker(p.text("Fallback order", "遞補方式"), selection: $editor.value.fallback) {
                         Text(p.text("Priority, then account ID", "遞補順序，再以帳號 ID 排序")).tag("priority")
                         Text(p.text("Most quota headroom", "剩餘額度比例較高者")).tag("most-headroom")
-                    }
+                    } }
                 }
                 Section(p.text("Stability & missing data", "穩定性與未知用量")) {
                     Stepper(p.text("Return cooldown: \(editor.value.cooldown)s", "切回冷卻：\(editor.value.cooldown) 秒"), value: $editor.value.cooldown, in: 0...3600, step: 5)

@@ -146,7 +146,9 @@ def decide(config, snapshots, state, now, excluded_profiles=(), excluded_princip
 
     grouped = combined_usage(config, snapshots)
     statuses, candidates, seen_principals = {}, [], set()
-    ordered = sorted(enabled, key=lambda a: (a["id"] != config["preferredAccount"], a["priority"], a["id"]))
+    ranked = config.get("returnPolicy", "preferred") == "priority"
+    order_key = (lambda a: (a["priority"], a["id"])) if ranked else (lambda a: (a["id"] != config["preferredAccount"], a["priority"], a["id"]))
+    ordered = sorted(enabled, key=order_key)
     for account in ordered:
         account = effective_account(config, account, snapshots)
         account_id = account["id"]
@@ -159,7 +161,7 @@ def decide(config, snapshots, state, now, excluded_profiles=(), excluded_princip
         seen_principals.add(key)
         candidates.append(account_id)
     preferred = config["preferredAccount"]
-    if config.get("fallbackPolicy") == "most-headroom":
+    if not ranked and config.get("fallbackPolicy") == "most-headroom":
         def score(account_id):
             account = effective_account(config, accounts[account_id], snapshots)
             usage = grouped[principal_key(account_id, snapshots.get(account_id, {}))]
@@ -168,15 +170,19 @@ def decide(config, snapshots, state, now, excluded_profiles=(), excluded_princip
         candidates.sort(key=score)
     choices = tuple(candidates)
     current_status = statuses.get(current)
+    # Every recovered higher rank may preempt, not only the single preferred login.
+    # Eligibility above already proves fresh quota/reset, valid identity and no provider pause.
+    recovery = candidates[0] if ranked and candidates else preferred if preferred in candidates else None
+    better = recovery is not None and recovery != current and (not ranked or current not in accounts or order_key(accounts[recovery]) < order_key(accounts[current]))
     if current_status == "ready" and current not in excluded_profiles and principal_key(current, snapshots.get(current, {})) not in excluded_principals:
-        if preferred in candidates and current != preferred and config["returnAfterReset"]:
+        if better and config["returnAfterReset"]:
             if now - state.switched_at >= config.get("switchCooldownSeconds", 30):
-                return Decision(preferred, "preferred-ready", False, choices)
+                return Decision(recovery, "higher-priority-ready" if ranked else "preferred-ready", False, choices)
             return Decision(current, "switch-cooldown", False, choices)
         return Decision(current, "keep-current", False, choices)
     if current_status == "usage-unknown" and config.get("unknownUsagePolicy") == "hold-current" and current not in excluded_profiles and principal_key(current, snapshots.get(current, {})) not in excluded_principals:
-        if preferred in candidates and current != preferred and config["returnAfterReset"] and now - state.switched_at >= config.get("switchCooldownSeconds", 30):
-            return Decision(preferred, "preferred-ready", False, choices)
+        if better and config["returnAfterReset"] and now - state.switched_at >= config.get("switchCooldownSeconds", 30):
+            return Decision(recovery, "higher-priority-ready" if ranked else "preferred-ready", False, choices)
         return Decision(current, "keep-current-usage-unknown", False, choices)
     if candidates:
         candidate = candidates[0]

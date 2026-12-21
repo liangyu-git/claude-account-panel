@@ -103,6 +103,22 @@ func loadDemo(into store: PanelStore) {
             for i in accounts.indices { accounts[i]["routeSessions"] = false }
             value["routingEnabled"] = false
         }
+        if CommandLine.arguments.contains("--ranked-demo"), accounts.count == 2 {
+            var third = accounts[1]
+            third["id"] = "research"; third["name"] = "Research"; third["shortLabel"] = "LAB"
+            third["priority"] = 2; third["configDir"] = "/tmp/claude-research"; third["email"] = "research@example.invalid"
+            third["queryStatus"] = "current"; third["routeStatus"] = "ready"; third["usageError"] = NSNull()
+            third["usage"] = ["five_hour": ["usedPercentage": 1, "resetsAt": now + 10800, "observedAt": now, "notStarted": false], "seven_day": ["usedPercentage": 4, "resetsAt": now + 86400, "observedAt": now, "notStarted": false]]
+            accounts.append(third)
+            for (index, key) in [(0, "five_hour"), (1, "seven_day")] {
+                var usage = accounts[index]["usage"] as! [String: [String: Any]]
+                usage[key]!["usedPercentage"] = 100; accounts[index]["usage"] = usage
+                accounts[index]["routeStatus"] = "threshold-reached"; accounts[index]["queryStatus"] = "current"
+            }
+            value["activeAccount"] = "research"; value["returnPolicy"] = "priority"
+            value["fallbackPolicy"] = "priority"; value["returnAfterReset"] = true
+            value["lastDecision"] = "automatic-failover"
+        }
         value["accounts"] = accounts
         value["discoveredProfiles"] = [["id": "saved-profile", "name": "claude-personal", "configDir": "/tmp/claude-personal", "email": "personal@example.invalid", "source": "current", "imported": false, "hasStatusLine": true]]
             + accounts.enumerated().map { index, a in ["id": "imported-\(index)", "name": a["name"] ?? "Personal", "configDir": a["configDir"] ?? NSNull(), "email": "saved@example.invalid", "source": "found", "imported": true, "hasStatusLine": index == 0] }

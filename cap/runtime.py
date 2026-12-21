@@ -68,7 +68,7 @@ def fetch_usage(token):
     connection = http.client.HTTPSConnection("api.anthropic.com", timeout=20)
     try:
         connection.request("GET", "/api/oauth/usage", headers={"Authorization": "Bearer " + token,
-            "anthropic-beta": "oauth-2025-04-20", "Accept": "application/json", "User-Agent": "ClaudeAccountPanel/0.2.3"})
+            "anthropic-beta": "oauth-2025-04-20", "Accept": "application/json", "User-Agent": "ClaudeAccountPanel/0.3.0"})
         response = connection.getresponse()
         body = response.read(1024 * 1024 + 1)
         if len(body) > 1024 * 1024: raise ValueError("Oversized usage response.")
@@ -294,9 +294,18 @@ class Runtime:
         def mutate(config):
             if action == "update-config":
                 settings = body.get("settings")
-                allowed = set(config) - {"schemaVersion", "revision", "port", "controlToken", "relayToken"}
+                allowed = (set(config) - {"schemaVersion", "revision", "port", "controlToken", "relayToken"}) | {"accountOrder"}
                 if not isinstance(settings, dict) or set(settings) - allowed: raise ValueError("Unsupported settings fields.")
-                config.update(copy.deepcopy(settings))
+                changes = copy.deepcopy(settings)
+                order = changes.pop("accountOrder", None)
+                if "accountOrder" in settings:
+                    ids = {a["id"] for a in config["accounts"]}
+                    if not isinstance(order, list) or any(not isinstance(i, str) for i in order) or len(order) != len(ids) or set(order) != ids:
+                        raise ValueError("Account order must list every current account exactly once. Reload before retrying.")
+                    if "accounts" in changes: raise ValueError("Save account edits separately from an account reorder.")
+                    positions = {identity:index for index,identity in enumerate(order)}
+                    for account in config["accounts"]: account["priority"] = positions[account["id"]]
+                config.update(changes)
             elif action == "use":
                 config.update(mode="manual", activeAccount=account_id)
             elif action == "auto": config["mode"] = "auto"
@@ -309,8 +318,10 @@ class Runtime:
                 name = body.get("name")
                 identity = "account-" + secrets.token_hex(5)
                 directory = body.get("configDir", str(self.home / ".claude-account-panel/profiles" / identity))
+                if config.get("returnPolicy") == "priority":
+                    for index, row in enumerate(sorted(config["accounts"], key=lambda a:(a["priority"],a["id"]))): row["priority"] = index
                 config["accounts"].append(new_account(identity, name if isinstance(name, str) else "", directory,
-                                                     min(1000, len(config["accounts"]))))
+                                                     min(1000, max((a["priority"] for a in config["accounts"]), default=-1)+1)))
                 if not config["preferredAccount"]: config["preferredAccount"] = identity
             elif action == "remove-account":
                 if not any(a["id"] == account_id for a in config["accounts"]): raise ValueError("The account no longer exists.")
@@ -321,6 +332,9 @@ class Runtime:
                 if config["activeAccount"] == account_id: config.update(mode="auto", activeAccount="")
                 if not enabled: config.update(routingEnabled=False, mode="auto", activeAccount="")
             else: raise ValueError("Unsupported action.")
+            if config.get("returnPolicy") == "priority":
+                enabled = sorted((a for a in config["accounts"] if a["enabled"]), key=lambda a:(a["priority"],a["id"]))
+                config["preferredAccount"] = enabled[0]["id"] if enabled else (config["accounts"][0]["id"] if config["accounts"] else "")
         self._commit(mutate, revision)
         return self.public_state()
 

@@ -1,18 +1,24 @@
-# Claude Account Panel 0.2.3 preview
+# Claude Account Panel 0.3.0 preview
 
-Keeps text and controls clear of native rounded corners with a small explicit
-content inset, while retaining the first-open/window sizing fix from 0.2.2.
+**Drag accounts into rank 1, 2, 3… and return as each higher rank recovers.**
 
-Rule edits now have an always-visible **Save & apply** footer, unsaved/pending/
-failure/applied feedback, saved global thresholds and Command-S. Closing the panel
-or changing tabs preserves the draft for this app session; quitting does not save
-it. Failed saves and edits made during an older request remain intact. Discard
-explicitly reloads saved settings. Usage-query throttling is explained separately
-from model quota; local thresholds do not change provider limits.
+Enable **Rules → Return to the highest available rank**, drag the handles (or use
+**… → Move up / Move down**), then **Save & apply**. From rank 3, recover to rank 2
+first and then rank 1. Every return requires verified login, fresh quota/reset
+confirmation, no provider pause and the return cooldown. Manual selection remains
+pinned; replies already streaming retain their original account.
 
-117 offline core tests, rule-draft tests, 427 placement assertions and native
-surface/viewport checks pass. Actual light/dark and narrow rule states were
-inspected. No real model request or live accessibility walkthrough was performed.
+Existing installations keep the preferred-account policy until ranked return is
+enabled. Disabled accounts are skipped; new accounts append. Order and rules save
+in one validated revision; stale or conflicting edits retain the draft. The fixed
+save footer, Command-S and rounded content inset remain in place.
+
+130 offline Python tests pass, including 1,000 seeded ranked reorder/eligibility
+scenarios in addition to the existing 24,000 transitions. Native drag-provider
+round trips, 1,000 order moves across 100 IDs, rule drafts, placement and real
+window checks pass. Fictional light/dark/narrow SwiftUI renders were inspected.
+Real mouse dragging, VoiceOver and a clean-machine official-login round trip
+remain unverified; no real model request was used by these tests.
 
 ```sh
 brew update
@@ -25,11 +31,15 @@ wakeups when wanted. Profiles, conversations, rules and recovery records remain.
 
 ## 繁體中文
 
-補回圓角內側的安全間距，避免裁字，保留 0.2.2 的首次定位與視窗同步修正。
-規則頁固定顯示「儲存並套用」、尚未儲存／儲存中／失敗／已生效，以及實際儲存的
-全域門檻；支援 ⌘S。關閉面板或切換分頁保留本次 App 執行期間的草稿，結束 App
-不會自動儲存。失敗與較慢儲存期間的新修改皆會保留；「還原修改」讀回已儲存設定。
-用量查詢限流與模型額度分開說明，本機門檻不會改動服務端限制。
-117 個離線核心測試、規則草稿、427 個定位及原生視窗測試通過，已檢查深淺色與
-小視窗畫面。未執行真實模型請求或互動輔助使用走查。Homebrew 升級後依需要重新
-啟用轉送與喚醒，登入、對話、規則與復原資料保留。預覽版尚未 Apple 公證。
+新增拖曳帳號順位，以及較前順位恢復後逐級切回。到「規則」開啟「較前順位可用時
+自動切回」，拖曳排成 1、2、3…，再按「儲存並套用」。也可用每列「…」的往上移／
+往下移。正在用 3 時，2 恢復先切回 2，1 恢復再回 1；必須有新用量與重設確認、
+登入正常、沒有服務端暫停，並通過切回冷卻。手動指定保持鎖定，串流中的回覆維持
+原帳號。既有安裝需自行啟用順位模式，停用帳號略過，新帳號排最後。
+
+排序與規則整份驗證後儲存，衝突或過期版本保留草稿；固定儲存列、⌘S 與圓角安全
+間距均保留。130 個離線 Python 測試通過，包含新增 1,000 次順位模擬；原生拖曳
+資料往返、100 個 ID 共 1,000 次移動、草稿與視窗檢查通過，已檢查深淺色及小視窗。
+尚未完成真實滑鼠拖曳、VoiceOver 與乾淨機器官方登入走查；測試未呼叫真實模型。
+Homebrew 升級後依需要重新啟用轉送與喚醒，登入、對話、規則與復原資料保留。
+預覽版尚未 Apple 公證。

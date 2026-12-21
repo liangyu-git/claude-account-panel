@@ -144,3 +144,19 @@ and 360×480 renders of dirty, saving and failed states, plus a native popover.
 This was a scoped component refinement with self-review, not a new independent
 UX walkthrough. No provider/model request or live accessibility walkthrough was
 performed. The existing native menu presentation and orange active card remain.
+
+## 0.3.0 numbered drag order
+
+Actual synthetic Rules views show Personal, Studio and Research numbered 1–3,
+with drag handles and move menus. The section is shown only when ranked return is
+enabled, avoiding a false rank promise under the legacy preferred-account policy.
+The saved rule footer stays fixed while the form scrolls. At 500×604 all three
+rows fit; 360×480 requires scrolling. English/light, Traditional Chinese/dark and
+Retina renders were inspected for truncation and rounded-edge clearance. Public
+images use fictional identities only. Reduced motion suppresses reorder animation.
+Native provider/movement checks pass; live mouse/keyboard dragging and VoiceOver
+have not been validated.
+
+已檢查虛構三帳號的 1–3 順位、把手、替代移動選單及固定儲存列；一般尺寸三列可見，
+小視窗內容捲動。僅啟用順位時顯示排序器，避免與舊優先帳號策略混淆。
+已檢查中英文、深淺色與 Retina 畫面，未宣稱真實拖曳或 VoiceOver 已通過。

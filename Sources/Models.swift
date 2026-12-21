@@ -106,6 +106,7 @@ struct PanelState: Decodable {
     var switchCooldownSeconds: Int, hysteresisPoints: Int, maxFailoverAttempts: Int, maxConcurrentWakeups: Int
     var returnAfterReset: Bool, includeModelLimits: Bool
     var fallbackPolicy: String, unknownUsagePolicy: String
+    var returnPolicy: String?
     var routingEnabled: Bool, routingBlocked: Bool, schedulingEnabled: Bool, restorePending: Bool
     var onboardingCompleted: Bool?, statusLineError: Bool?
     var onboardingStep: Int?
@@ -159,6 +160,7 @@ func statusLabel(_ value: String, _ p: Preferences) -> String {
     case "identity-changed", "identity-mismatch": return p.text("Review changed login", "請確認變更的登入身分")
     case "unknown", "starting", "sync-busy": return p.text("Synchronizing login", "正在同步登入")
     case "profile-unavailable", "profile-cooldown": return p.text("Identity lookup cooling down", "身分查詢等待重試")
+    case "higher-priority-ready": return p.text("Returned to a higher available rank", "已回到較前的可用順位")
     case "preferred-ready": return p.text("Preferred account is ready", "優先帳號已可使用")
     case "automatic-failover": return p.text("Switched to available quota", "已切換到有額度的帳號")
     case "switch-cooldown": return p.text("Waiting for switch cooldown", "等待切換冷卻時間")
