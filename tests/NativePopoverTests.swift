@@ -3,6 +3,7 @@ import SwiftUI
 
 @MainActor private final class ContentState: ObservableObject {
     @Published var loaded = false
+    @Published var size = PanelPlacement.preferredSize
 }
 
 private struct HeaderMarker: NSViewRepresentable {
@@ -23,6 +24,7 @@ private struct ChangingContent: View {
                 ScrollView { VStack { ForEach(0..<30) { Text("Synthetic account \($0)").padding() } } }
             } else { Text("Connecting").frame(maxHeight: .infinity) }
         }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .modifier(PanelViewport(size: state.size))
     }
 }
 
@@ -50,6 +52,7 @@ private struct ChangingContent: View {
                 for cycle in 0..<3 {
                     popover.animates = cycle > 0
                     state.loaded = cycle != 0
+                    state.size = size
                     geometry.prepare(popover, size: size, visibleFrame: visible)
                     anchor.setFrame(NSRect(x: visible.maxX - 25, y: visible.maxY, width: 2, height: 1), display: false)
                     anchor.orderFrontRegardless()
@@ -71,7 +74,9 @@ private struct ChangingContent: View {
                     guard let header = find(controller.view) else { fatalError("Missing real header marker") }
                     let headerRect = controller.view.convert(header.bounds, from: header)
                     precondition(controller.view.bounds.maxY - headerRect.maxY <= 16, "The header must stay at the top, without a forehead")
-                    checks += 5
+                    precondition(controller.view.bounds.maxY - headerRect.maxY >= PanelPlacement.contentPadding - 1, "Content must clear the native rounded clip")
+                    precondition(headerRect.minX >= PanelPlacement.contentPadding - 1 && headerRect.maxX <= controller.view.bounds.maxX - PanelPlacement.contentPadding + 1, "Rounded corners need horizontal breathing room too")
+                    checks += 7
                     geometry.stopObserving()
                     popover.animates = false
                     popover.close()

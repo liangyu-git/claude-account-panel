@@ -108,6 +108,13 @@ func loadDemo(into store: PanelStore) {
             + accounts.enumerated().map { index, a in ["id": "imported-\(index)", "name": a["name"] ?? "Personal", "configDir": a["configDir"] ?? NSNull(), "email": "saved@example.invalid", "source": "found", "imported": true, "hasStatusLine": index == 0] }
         if CommandLine.arguments.contains("--no-profiles") { value["discoveredProfiles"] = [] }
         store.state = try JSONDecoder().decode(PanelState.self, from: JSONSerialization.data(withJSONObject: value))
+        if CommandLine.arguments.contains("--rules-draft"), let state = store.state {
+            let editor = SettingsDraft(RuleDraft(state), revision: state.revision)
+            editor.value.sevenDay = 100
+            if CommandLine.arguments.contains("--rules-saving") { _ = editor.beginSave() }
+            if CommandLine.arguments.contains("--rules-failed") { _ = editor.beginSave(); editor.complete(success: false) }
+            store.rulesDraft = editor
+        }
         store.demo = true; store.online = true
         if CommandLine.arguments.contains("--offline") { store.online = false }
     } catch { fatalError("Invalid synthetic demo resource") }

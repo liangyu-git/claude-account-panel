@@ -20,6 +20,9 @@ ROOT=Path(__file__).resolve().parents[1]
 def main():
     with tempfile.TemporaryDirectory(prefix='cap-contract-') as d:
         root=Path(d)
+        drafts=root/'settings-draft-tests'
+        subprocess.run(['swiftc','-parse-as-library','-swift-version','5','-framework','SwiftUI',str(ROOT/'Sources/RuleEditing.swift'),str(ROOT/'tests/SettingsDraftTests.swift'),'-o',str(drafts)],check=True)
+        subprocess.run([str(drafts)],check=True)
         runtime=Runtime(root/'state','fake',user_home=root,clock=lambda:1000,broker_factory=FakeBroker,
             usage_fetcher=lambda token:(200,{}, {'five_hour':{'utilization':20,'resets_at':2000},'seven_day':None}))
         try:

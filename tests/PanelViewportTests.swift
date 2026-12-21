@@ -10,6 +10,10 @@ import SwiftUI
         let store = PanelStore()
         store.demo = true; store.online = true
         store.state = try JSONDecoder().decode(PanelState.self, from: data)
+        let draft = SettingsDraft(RuleDraft(store.state!), revision: store.state!.revision)
+        draft.value.sevenDay = draft.value.sevenDay == 100 ? 99 : 100
+        let editedWeekly = draft.value.sevenDay
+        store.rulesDraft = draft
         let layout = PanelLayout()
         let controller = PopoverContentController(rootView: AnyView(EmptyView()))
         let geometry = PopoverGeometry(), popover = NSPopover()
@@ -19,13 +23,15 @@ import SwiftUI
         anchor.contentView = NSView(frame: NSRect(x: 0, y: 0, width: 2, height: 1))
         anchor.isOpaque = false; anchor.backgroundColor = .clear
         var checks = 0
+        var identity = 0
         for screen in NSScreen.screens {
-            for tab in ["guide", "accounts", "preferences", "guide"] {
+            for tab in ["guide", "accounts", "rules", "preferences", "guide"] {
                 for preferred in [NSSize(width: 500, height: 720), NSSize(width: 360, height: 480)] {
                     let visible = screen.visibleFrame
                     let size = PanelPlacement.contentSize(in: visible, preferred: preferred)
                     layout.size = size
-                    controller.hosting.rootView = AnyView(PanelView(store: store, onClose: {}, tab: tab).environmentObject(layout))
+                    identity += 1
+                    controller.hosting.rootView = AnyView(PanelView(store: store, onClose: {}, tab: tab).environmentObject(layout).id(identity))
                     geometry.prepare(popover, size: size, visibleFrame: visible)
                     anchor.setFrame(NSRect(x: visible.maxX - 24, y: visible.maxY, width: 2, height: 1), display: false)
                     anchor.orderFrontRegardless()
@@ -37,12 +43,13 @@ import SwiftUI
                     precondition(controller.view.bounds.size == size && controller.hosting.view.bounds.size == size)
                     precondition(visible.insetBy(dx: -1, dy: -1).contains(window.frame))
                     precondition(controller.hosting.safeAreaRegions.isEmpty, "Native popover insets must not be added to the header")
-                    checks += 4
+                    precondition(store.rulesDraft === draft && draft.value.sevenDay == editedWeekly && draft.dirty, "Closing/recreating views must preserve unsaved rules")
+                    checks += 5
                     geometry.stopObserving(); popover.close(); anchor.orderOut(nil)
                     RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.02))
                 }
             }
         }
-        print("Production panel: \(checks) guide/accounts/preferences viewport assertions passed on real displays.")
+        print("Production panel: \(checks) guide/accounts/rules/preferences viewport and draft-retention assertions passed on real displays.")
     }
 }

@@ -1,6 +1,15 @@
 import AppKit
 import SwiftUI
 
+/// Explicit breathing room for the native rounded clip, without inherited top insets.
+struct PanelViewport: ViewModifier {
+    let size: CGSize
+    func body(content: Content) -> some View {
+        content.padding(PanelPlacement.contentPadding)
+            .frame(width: size.width, height: size.height, alignment: .top)
+    }
+}
+
 /// AppKit owns the popover's clipped outline; one opaque surface fills its window.
 final class PopoverSurface: NSView {
     override var isOpaque: Bool { true }

@@ -160,54 +160,59 @@ struct RuleDraft: Equatable {
 struct RulesView: View {
     @ObservedObject var store: PanelStore
     let state: PanelState
-    @State private var draft: RuleDraft
-    @State private var revision: Int
-    @State private var saving = false
-    @State private var saved = false
-    init(store: PanelStore, state: PanelState) { self.store = store; self.state = state; _draft = State(initialValue: RuleDraft(state)); _revision = State(initialValue: state.revision) }
+    @ObservedObject private var editor: SettingsDraft<RuleDraft>
+    init(store: PanelStore, state: PanelState) {
+        self.store = store; self.state = state
+        let session = store.rulesDraft ?? SettingsDraft(RuleDraft(state), revision: state.revision)
+        store.rulesDraft = session; _editor = ObservedObject(wrappedValue: session)
+    }
     var p: Preferences { store.p }
     var body: some View {
         VStack(spacing: 0) {
             Form {
                 Section(p.text("Automatic selection", "自動選擇")) {
-                    Picker(p.text("Preferred account", "優先帳號"), selection: $draft.preferred) {
+                    Picker(p.text("Preferred account", "優先帳號"), selection: $editor.value.preferred) {
                         if state.accounts.isEmpty { Text(p.text("Add an account first", "請先新增帳號")).tag("") }
                         ForEach(state.accounts.filter { $0.config.enabled }) { Text($0.config.name).tag($0.id) }
                     }
-                    Stepper(p.text("5-hour threshold: \(draft.fiveHour)%", "5 小時門檻：\(draft.fiveHour)%"), value: $draft.fiveHour, in: 1...100)
-                    Stepper(p.text("7-day threshold: \(draft.sevenDay)%", "7 天門檻：\(draft.sevenDay)%"), value: $draft.sevenDay, in: 1...100)
-                    Toggle(p.text("Return to preferred after verified reset", "確認重設後回到優先帳號"), isOn: $draft.returnAfterReset)
-                    Toggle(p.text("Include available model-specific limits", "納入已取得的個別模型額度"), isOn: $draft.models)
-                    Picker(p.text("Fallback order", "遞補方式"), selection: $draft.fallback) {
+                    Stepper(p.text("5-hour threshold: \(editor.value.fiveHour)%", "5 小時門檻：\(editor.value.fiveHour)%"), value: $editor.value.fiveHour, in: 1...100)
+                    Stepper(p.text("7-day threshold: \(editor.value.sevenDay)%", "7 天門檻：\(editor.value.sevenDay)%"), value: $editor.value.sevenDay, in: 1...100)
+                    Toggle(p.text("Return to preferred after verified reset", "確認重設後回到優先帳號"), isOn: $editor.value.returnAfterReset)
+                    Toggle(p.text("Include available model-specific limits", "納入已取得的個別模型額度"), isOn: $editor.value.models)
+                    Text(p.text("Save & apply makes edits effective. Local thresholds do not change provider limits; account overrides still take precedence.", "按「儲存並套用」後才會生效。本機門檻不會改變服務端限制，個別帳號的自訂門檻仍優先。")).font(.caption).foregroundStyle(.secondary)
+                    Picker(p.text("Fallback order", "遞補方式"), selection: $editor.value.fallback) {
                         Text(p.text("Priority, then account ID", "遞補順序，再以帳號 ID 排序")).tag("priority")
                         Text(p.text("Most quota headroom", "剩餘額度比例較高者")).tag("most-headroom")
                     }
                 }
                 Section(p.text("Stability & missing data", "穩定性與未知用量")) {
-                    Stepper(p.text("Return cooldown: \(draft.cooldown)s", "切回冷卻：\(draft.cooldown) 秒"), value: $draft.cooldown, in: 0...3600, step: 5)
-                    Stepper(p.text("Re-entry margin: \(draft.hysteresis) points", "重新選用緩衝：\(draft.hysteresis) 個百分點"), value: $draft.hysteresis, in: 0...49)
-                    Picker(p.text("When current usage is stale", "目前用量過期時"), selection: $draft.unknown) {
+                    Stepper(p.text("Return cooldown: \(editor.value.cooldown)s", "切回冷卻：\(editor.value.cooldown) 秒"), value: $editor.value.cooldown, in: 0...3600, step: 5)
+                    Stepper(p.text("Re-entry margin: \(editor.value.hysteresis) points", "重新選用緩衝：\(editor.value.hysteresis) 個百分點"), value: $editor.value.hysteresis, in: 0...49)
+                    Picker(p.text("When current usage is stale", "目前用量過期時"), selection: $editor.value.unknown) {
                         Text(p.text("Keep current verified login", "保留目前已確認登入")).tag("hold-current")
                         Text(p.text("Pause until usage is fresh", "暫停直到取得新用量")).tag("pause")
                     }
-                    Stepper(p.text("Usage polling: \(draft.poll)s", "用量查詢：每 \(draft.poll) 秒"), value: $draft.poll, in: 30...1800, step: 30)
-                    Stepper(draft.freshness == 0 ? p.text("Freshness: automatic", "用量有效時間：自動") : p.text("Freshness: \(draft.freshness)s", "用量有效時間：\(draft.freshness) 秒"), value: $draft.freshness, in: 0...7200, step: 30)
-                    Stepper(p.text("Safe failovers per request: \(draft.attempts)", "每個請求安全備援次數：\(draft.attempts)"), value: $draft.attempts, in: 0...4)
-                    Stepper(p.text("Concurrent wakeups: \(draft.wakeups)", "同時喚醒數：\(draft.wakeups)"), value: $draft.wakeups, in: 1...4)
+                    Stepper(p.text("Usage polling: \(editor.value.poll)s", "用量查詢：每 \(editor.value.poll) 秒"), value: $editor.value.poll, in: 30...1800, step: 30)
+                    Stepper(editor.value.freshness == 0 ? p.text("Freshness: automatic", "用量有效時間：自動") : p.text("Freshness: \(editor.value.freshness)s", "用量有效時間：\(editor.value.freshness) 秒"), value: $editor.value.freshness, in: 0...7200, step: 30)
+                    Stepper(p.text("Safe failovers per request: \(editor.value.attempts)", "每個請求安全備援次數：\(editor.value.attempts)"), value: $editor.value.attempts, in: 0...4)
+                    Stepper(p.text("Concurrent wakeups: \(editor.value.wakeups)", "同時喚醒數：\(editor.value.wakeups)"), value: $editor.value.wakeups, in: 1...4)
                     Text(p.text("Emergency failover bypasses the return cooldown. Manual selection overrides local soft thresholds, but never a provider cooldown or invalid login.", "緊急備援不受切回冷卻限制。手動指定會覆寫本機門檻，但不會略過服務端暫停或無效登入。"))
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 if !state.warnings.isEmpty { Section(p.text("Configuration notes", "設定提醒")) { ForEach(state.warnings.indices, id: \.self) { Text(state.warnings[$0].message).font(.caption).foregroundStyle(.orange) } } }
-            }.formStyle(.grouped)
-            HStack {
-                Button(p.text("Reload", "重新載入")) { if let latest = store.state { draft = RuleDraft(latest); revision = latest.revision; saved = false } }.buttonStyle(.borderless)
-                Spacer()
-                Button(saved ? p.text("Saved", "已儲存") : p.text("Save rules", "儲存規則")) {
-                    saving = true
-                    store.save(draft.payload, revision: revision) { success in saving = false; saved = success; if success { revision = store.state?.revision ?? revision } }
-                }.buttonStyle(.borderedProminent).disabled(saving)
-            }.padding(.horizontal, 18).padding(.vertical, 12)
-        }.onChange(of: draft) { _, _ in saved = false }
+            }.formStyle(.grouped).frame(minHeight: 0, maxHeight: .infinity)
+            RulesSaveBar(dirty: editor.dirty, saving: editor.saving, saved: editor.saved, failed: editor.failed, online: store.online, chinese: p.isChinese,
+                effective: p.text("Saved globals: 5h \(state.thresholdFiveHour)% · 7d \(state.thresholdSevenDay)%", "已生效全域：5 小時 \(state.thresholdFiveHour)% · 7 天 \(state.thresholdSevenDay)%"),
+                reload: { let latest = store.state ?? state; editor.reload(RuleDraft(latest), revision: latest.revision) }, save: saveRules)
+        }
+        .onAppear { let latest = store.state ?? state; editor.synchronize(RuleDraft(latest), revision: latest.revision) }
+        .onChange(of: state.revision) { _, _ in editor.synchronize(RuleDraft(state), revision: state.revision) }
+    }
+    private func saveRules() {
+        guard let submission = editor.beginSave() else { return }
+        store.save(submission.value.payload, revision: submission.revision) { success in
+            editor.complete(success: success, persisted: success ? store.state.map(RuleDraft.init) : nil, revision: success ? store.state?.revision : nil)
+        }
     }
 }
 

@@ -25,6 +25,16 @@ Usage-query 429 is a separate monitor backoff, honoring Retry-After as seconds o
 
 Wakeup schedules use each profile's timezone and Monday=0 weekdays. Duplicate times are combined. A repeated DST local minute runs once, a nonexistent spring-forward minute is skipped, and missed times are not caught up. Claims are saved before a process starts and retained for 8 days. Manual and scheduled wakeups for one account cannot overlap; global concurrency is bounded. A slot skipped due to a busy worker may be retried within its minute, never after the minute has passed.
 
+## Saving rule changes
+
+Edits are drafts until **Save & apply** or **Command-S** succeeds. The fixed footer
+stays visible while the form scrolls, marks unsaved changes, and shows saved global
+thresholds separately from the edited values. Closing the panel or changing tabs
+keeps the draft for this app session; quitting the app discards unsaved drafts.
+Save failures and revision conflicts retain inputs. **Discard** explicitly reloads
+the latest saved rules. Editing a 7-day threshold does not change the 5-hour
+threshold, profile overrides, or provider-enforced limits.
+
 ## 繁體中文
 
 設定會整份驗證後才儲存，沒有可執行運算式或循環規則。相同遞補順序以帳號 ID 決定，並顯示提醒。
@@ -38,3 +48,10 @@ Wakeup schedules use each profile's timezone and Monday=0 weekdays. Duplicate ti
 查詢限流與對話限流分開處理，保留舊用量及時間，遵守 Retry-After。登入同步、喚醒與本機重新整理都不會略過查詢退避。每個用量時段各別判斷新鮮度，較舊回覆不能蓋掉較新的標頭讀值。
 
 喚醒依各帳號時區、星期執行，先保存執行權利，重啟不重複，紀錄保留 8 天。DST 重複分鐘只執行一次，不存在的時間略過，錯過不補發。同帳號不重疊執行，總併發數有限。工作忙碌時可在同分鐘再嘗試，跨分鐘不補跑。
+
+
+規則變更需按固定操作列的「儲存並套用」或 ⌘S，成功後才會生效。表單捲動時
+操作列仍可見，並分開顯示「尚未儲存」與已生效全域門檻。關閉面板、切換分頁
+保留本次 App 執行期間的草稿；結束 App 則不保留未儲存草稿。儲存失敗或版本
+衝突會保留輸入；「還原修改」才會明確載入最新儲存設定。調整 7 天門檻不會
+連帶改動 5 小時、帳號自訂門檻或服務端限制。
