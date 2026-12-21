@@ -7,7 +7,7 @@ in the README.
 
 | Evidence | Scope |
 | --- | --- |
-| Python unittest suite | 114 tests: config/revisions, usage/backoff, rules, storage/rollback, DST/claims, delegated auth, runtime, lifecycle, real loopback transport, isolated service process, profile discovery, onboarding and terminal integration. |
+| Python unittest suite | 117 tests: config/revisions, usage/backoff, rules, storage/rollback, DST/claims, delegated auth, runtime, lifecycle, real loopback transport, isolated service process, profile discovery, onboarding and terminal integration. |
 | First run and terminal integration | Read-only suggestions never open credential files; import leaves source files in place; setup progress and completion persist. Real subprocesses verify original command/stdin/cwd/ANSI/model/context/cost preservation, blank output, optional creation, ownership conflicts, local switching, stale heartbeat, three-second timeout, corrupt-record retention, combined config/route/status-line rollback and uninstall restoration. |
 | Seeded account simulation | 24,000 transitions across 20 accounts, including quota, auth/provider failure and switching states. |
 | Concurrent settings | 120 serialized store writes and 150 racing manual selection updates with monotonic revisions. |
@@ -23,6 +23,7 @@ in the README.
 | UI evidence | Actual fictional SwiftUI light/dark 1x/2x, 500×603 and 360×500, account/rule/preferences/add/profile/wakeup forms; independent visual and static UX review. See [UI review](UI-REVIEW.md). |
 | TLS sanity | An unauthenticated HEAD to the fixed Anthropic root completed certificate verification and returned HTTP 404. No model or account request was sent. |
 | Package pipeline | Ad hoc codesign verification, bundled-resource checks, ZIP path validation, version/hash-pinned cask syntax, SHA256 verification and read-only DMG signature/content comparison via `scripts/verify-release.py`. |
+| GitHub PR merge identity | Three checks allow only the official GitHub service no-reply address and user privacy addresses; other GitHub-domain and personal email addresses remain flagged. |
 | Public data | Source, all Git blobs/commit metadata, built resources and decoded ZIP entries scanned with `scripts/audit-public.py --history`; findings must be resolved before delivery. |
 
 Commands are in the README and release guide. Tests use fake identities, fake
@@ -50,7 +51,7 @@ window and content frames matched within the selected screen's usable bounds.
 ## 繁體中文
 
 本機使用 Apple Silicon、macOS 26.0.1 與 Homebrew Python 3.13.18 驗證。
-114 個 Python 測試涵蓋設定、規則、失效／限流、多帳號、串流、程序、排程及還原，
+117 個 Python 測試涵蓋設定、規則、失效／限流、多帳號、串流、程序、排程及還原，
 並加入首次設定、只讀 profile 偵測、原始狀態列委派、空白輸出、第三方變更保留、
 逾時與設定／連線／狀態列一起還原；
 另有 20 帳號共 24,000 次狀態轉換、427 個螢幕定位斷言與 Swift／Python 資料契約。

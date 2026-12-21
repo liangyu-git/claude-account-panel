@@ -28,7 +28,9 @@ def scan(label,data,findings):
         if re.search(pattern,data): findings.add((label,name))
     for email in EMAIL.findall(data):
         domain=email.decode(errors='replace').rsplit('@',1)[-1].lower()
-        if not (domain in ('example.com','example.org','example.net','users.noreply.github.com') or domain.endswith(('.example','.test','.invalid'))):
+        # GitHub writes this public service identity on synthetic PR merges.
+        # Only that exact address is exempt; other github.com mail is still flagged.
+        if not (email.lower() == b'noreply@github.com' or domain in ('example.com','example.org','example.net','users.noreply.github.com') or domain.endswith(('.example','.test','.invalid'))):
             findings.add((label,'non-example-email'))
 
 

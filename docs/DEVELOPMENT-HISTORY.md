@@ -170,3 +170,10 @@ follow-up moves scope earlier, reduces decoration on short displays, adds the
 selected account to the summary and labels the routing save action explicitly.
 Animation evidence uses only the app's own synthetic window. It does not establish
 live mouse/keyboard, VoiceOver, clean-machine login or real-provider verification.
+
+
+The first PR CI run passed core and native presentation checks, then the public
+scanner flagged GitHub's official no-reply committer on its synthetic merge.
+The scanner now recognizes that exact public service identity; three regression
+tests retain rejection of other GitHub-domain and personal addresses. No history
+or private-data rule was removed to pass CI.
