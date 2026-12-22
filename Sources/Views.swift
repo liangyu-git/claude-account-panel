@@ -120,11 +120,17 @@ struct AccountCard: View {
 }
 
 struct PanelView: View {
+    private struct AccountEdit: Identifiable {
+        let account: Account
+        let page: String
+        var id: String { account.id }
+    }
+
     @ObservedObject var store: PanelStore
     @EnvironmentObject var layout: PanelLayout
     var onClose: () -> Void
     @State var tab = "accounts"
-    @State private var editing: Account?
+    @State private var editing: AccountEdit?
     @State private var adding = false
     @State private var manualGuide = false
     @State private var guideStart = 0
@@ -175,7 +181,7 @@ struct PanelView: View {
         .background(Color(nsColor: .windowBackgroundColor).ignoresSafeArea())
         .tint(p.tint)
         .onExitCommand(perform: onClose)
-        .sheet(item: $editing) { AccountEditor(store: store, account: $0).environmentObject(layout) }
+        .sheet(item: $editing) { AccountEditor(store: store, account: $0.account, initialPage: $0.page).environmentObject(layout) }
         .sheet(isPresented: $adding) { AddAccountView(store: store).environmentObject(layout) }
         .alert(p.text("Action did not finish", "操作未完成"), isPresented: Binding(get: { store.error != nil && editing == nil && !adding && !guiding }, set: { if !$0 { store.error = nil } })) {
             Button(p.text("OK", "好")) { store.error = nil }
@@ -215,7 +221,11 @@ struct PanelView: View {
                 if state.mode == "manual" { Button(p.text("Resume auto", "恢復自動")) { store.act("auto") }.controlSize(.small) }
                 if !state.accounts.isEmpty {
                     if !state.routingEnabled && !state.accounts.contains(where: { $0.config.enabled && $0.config.routeSessions }) {
-                        Button(p.text("Set up routing…", "設定轉送…")) { editing = state.active ?? state.accounts.first }.controlSize(.small).disabled(!store.online)
+                        Button(p.text("Set up routing…", "設定轉送…")) {
+                            if let account = state.active ?? state.accounts.first {
+                                editing = AccountEdit(account: account, page: "profile")
+                            }
+                        }.controlSize(.small).disabled(!store.online)
                     } else {
                         Button(state.routingEnabled ? p.text("Disable routing", "停用轉送") : p.text("Enable routing", "啟用轉送")) { store.act(state.routingEnabled ? "deactivate" : "activate") }.controlSize(.small).disabled(!store.online)
                     }
@@ -249,11 +259,33 @@ struct PanelView: View {
                             .font(.system(size: 11)).foregroundStyle(.secondary)
                         ForEach(state.accounts) { account in
                             VStack(alignment: .leading, spacing: 9) {
-                                HStack { Text(account.config.name).font(.headline); Spacer(); Text(account.config.wakeup.enabled ? p.text("Scheduled", "已排程") : p.text("Off", "已關閉")).foregroundStyle(.secondary) }
-                                Text(account.config.wakeup.times.joined(separator: " · ")).font(.system(size: 15, design: .monospaced))
-                                Text(account.config.wakeup.timeZone + " · " + account.config.wakeup.model).font(.caption).foregroundStyle(.secondary)
-                                if let last = account.lastWakeup { Text(dateLabel(last.time, p) + " · " + statusLabel(last.status, p)).font(.caption).foregroundStyle(.secondary) }
-                                HStack { Button(p.text("Edit schedule…", "編輯排程…")) { editing = account }; Spacer(); Button(p.text("Wake now", "立即喚醒")) { store.act("wakeup", account: account.id) }.disabled(account.wakeupRunning || !account.config.enabled) }.controlSize(.small)
+                                let wake = account.config.wakeup
+                                let zone = WakeupTime.zone(wake.timeZone)
+                                HStack {
+                                    Text(account.config.name).font(.headline)
+                                    Spacer()
+                                    if !wake.enabled || !account.config.enabled {
+                                        Text(p.text("Off", "已關閉")).foregroundStyle(.secondary)
+                                    } else if !state.schedulingEnabled {
+                                        Text(p.text("Paused", "排程暫停")).foregroundStyle(.secondary)
+                                    } else {
+                                        Text(p.text("Scheduled", "已排程")).foregroundStyle(.secondary)
+                                    }
+                                }
+                                Label(wake.times.isEmpty ? p.text("No scheduled times", "未設定排程時間") : wake.times.joined(separator: " · "), systemImage: "clock")
+                                    .font(.system(size: 15, design: .monospaced))
+                                Text((WakeupTime.zoneLabel(wake.timeZone, chinese: p.isChinese) ?? wake.timeZone) + " · " + wake.model)
+                                    .font(.caption).foregroundStyle(.secondary)
+                                if let last = account.lastWakeup, let zone {
+                                    let time = WakeupTime.resultTime(last.time, in: zone)
+                                    Text(p.text("Latest result", "最近結果") + " · " + time + " · " + statusLabel(last.status, p))
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                                HStack {
+                                    Button(p.text("Edit schedule…", "編輯排程…")) { editing = AccountEdit(account: account, page: "wakeup") }
+                                    Spacer()
+                                    Button(p.text("Wake now", "立即喚醒")) { store.act("wakeup", account: account.id) }.disabled(account.wakeupRunning || !account.config.enabled)
+                                }.controlSize(.small)
                             }.padding(14).background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 12))
                         }
                     } else if tab == "activity" {
@@ -266,7 +298,9 @@ struct PanelView: View {
                         }
                     } else {
                         HStack { Text(p.text("SUBSCRIPTION PROFILES", "訂閱帳號")).font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary); Spacer(); Text(p.usageDisplay == "remaining" ? p.text("Remaining", "剩餘用量") : p.text("Used", "已使用")).font(.system(size: 10)).foregroundStyle(.secondary) }
-                        ForEach(state.accounts) { account in AccountCard(store: store, account: account, state: state) { editing = account } }
+                        ForEach(state.accounts) { account in
+                            AccountCard(store: store, account: account, state: state) { editing = AccountEdit(account: account, page: "profile") }
+                        }
                         Button(p.text("Add another account…", "新增其他帳號…")) { adding = true }.buttonStyle(.borderless)
                         if state.accounts.count == 1 { Text(p.text("Add a second account to use automatic fallback. You can monitor this account on its own.", "加入第二個帳號後才能自動遞補；目前可單獨監控此帳號。")).font(.callout).foregroundStyle(.secondary) }
                         Text(p.text("Usage polling: every \(state.pollSeconds)s; response headers update sooner. Unknown usage is never spare quota.", "每 \(state.pollSeconds) 秒查詢用量，模型回覆標頭可提早更新。未知用量不視為可用額度。"))

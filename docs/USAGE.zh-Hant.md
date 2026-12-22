@@ -4,7 +4,7 @@
 
 [English](../README.md) · [規則](RULES.md) · [架構與安全](ARCHITECTURE.md) · [開發歷程](DEVELOPMENT-HISTORY.md) · [發布流程](RELEASING.md)
 
-**0.3.0 是可透過 Homebrew 或 DMG／ZIP 安裝的早期預覽版。** 需要 Apple Silicon、macOS 14 以上、官方 Claude Code 與 Homebrew Python 3.13。App 使用 ad hoc 簽章，尚未經 Apple 公證。
+**0.3.1 是可透過 Homebrew 或 DMG／ZIP 安裝的早期預覽版。** 需要 Apple Silicon、macOS 14 以上、官方 Claude Code 與 Homebrew Python 3.13。App 使用 ad hoc 簽章，尚未經 Apple 公證。
 
 <img src="images/accounts-dark.zh-Hant.png" width="500" alt="使用虛構帳號的深色原生面板">
 
@@ -29,7 +29,7 @@ brew install --cask liangyu-git/tap/claude-account-panel
 
 完整名稱的安裝指令會加入公開 tap，並只信任這個 cask。若其他 Homebrew 指令提示尚未信任，請先執行 `brew trust --cask liangyu-git/tap/claude-account-panel`，再重試該指令。
 
-從「應用程式」開啟 Claude Account Panel。[DMG／ZIP 下載](https://github.com/liangyu-git/claude-account-panel/releases/tag/v0.3.0)亦可手動安裝。
+從「應用程式」開啟 Claude Account Panel。[DMG／ZIP 下載](https://github.com/liangyu-git/claude-account-panel/releases/tag/v0.3.1)亦可手動安裝。
 若 macOS 擋住第一次開啟，請先到「系統設定 → 隱私權與安全性 → 強制打開」允許這個 App，再使用 App 或命令列；不要關閉 Gatekeeper 或移除 quarantine。
 
 從原始碼建置的指令見[首頁](../README.zh-Hant.md#開始使用)。
@@ -52,6 +52,16 @@ brew install --cask liangyu-git/tap/claude-account-panel
 面板會從點擊選單列圖示的螢幕彈出，不可拖曳或拆成獨立視窗，會預留選單列、Dock 與安全範圍。Esc、點外面或再次點圖示可關閉。只關閉面板時，背景服務仍繼續監控與執行排程。
 
 預設每 120 秒向服務端查詢用量；模型回覆標頭可提早更新。面板每 3 秒讀取本機快取，並非服務端秒級推播。其他裝置或進行中的請求可能短暫超過本機門檻。「用量查詢暫時限流」不代表模型對話額度用完；重新整理、同步登入與喚醒都不會略過查詢退避。
+
+## 編輯喚醒排程
+
+到「喚醒 → 編輯排程」，可輸入 `9:00`、`09:00` 或 `９：００`，多筆用逗號或換行
+分隔。儲存會排序、合併重複時間，並統一為 `09:00`。啟用排程至少要選一個時間和
+一天；格式錯誤或儲存失敗會立刻顯示在儲存按鈕旁，保留編輯中的內容。
+
+喚醒卡片以該帳號時區顯示排程與最近結果。`local` 代表 Mac 本地時間。開啟略過
+選項時，若 5 小時時段已啟動，到了排程時間會顯示「已有使用時段，已略過喚醒」。
+喚醒總開關與帳號排程都開啟後才會執行。
 
 ## 拖曳設定帳號順位
 

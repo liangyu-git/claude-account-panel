@@ -69,8 +69,13 @@ final class PanelStore: ObservableObject {
         fetching = true; request()
     }
 
-    func request(_ action: [String: Any]? = nil, completion: ((Bool) -> Void)? = nil) {
+    func request(_ action: [String: Any]? = nil, onError: ((String) -> Void)? = nil, completion: ((Bool) -> Void)? = nil) {
         if demo { completion?(true); return }
+        func fail(_ message: String) {
+            if let onError { onError(message) }
+            else if action != nil { self.error = message }
+            completion?(false)
+        }
         do {
             let connection = try JSONSerialization.jsonObject(with: Data(contentsOf: directory.appendingPathComponent("connection.json"))) as? [String: Any]
             guard let port = connection?["port"] as? Int, (1...65535).contains(port), let token = connection?["controlToken"] as? String,
@@ -86,18 +91,15 @@ final class PanelStore: ObservableObject {
                 DispatchQueue.main.async {
                     defer { if action == nil { self.fetching = false }; self.onChange?() }
                     guard epoch == self.responseGate.epoch else {
-                        if action != nil { self.error = self.p.text("The service restarted during this action. Reload saved settings before retrying; your draft was kept.", "操作期間服務已重啟。重試前請重新載入已儲存設定，目前輸入已保留。") }
-                        completion?(false); return
+                        fail(self.p.text("The service restarted. Reload saved settings before retrying.", "服務已重啟，請重新載入已儲存設定後再試。")); return
                     }
                     guard let data, let response = response as? HTTPURLResponse, failure == nil else {
                         self.online = false
-                        if action != nil { self.error = self.p.text("The local service could not be reached. Your draft was kept.", "無法連接本機服務，已保留目前輸入。") }
-                        completion?(false); return
+                        fail(self.p.text("The local service could not be reached. Your draft was kept.", "無法連接本機服務，已保留目前輸入。")); return
                     }
                     guard response.statusCode == 200 else {
                         let body = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-                        self.error = body?["error"] as? String ?? self.p.text("The action did not finish. Your draft was kept.", "操作未完成，已保留目前輸入。")
-                        completion?(false); return
+                        fail(body?["error"] as? String ?? self.p.text("The action did not finish. Your draft was kept.", "操作未完成，已保留目前輸入。")); return
                     }
                     do {
                         let next = try JSONDecoder().decode(PanelState.self, from: data)
@@ -105,15 +107,13 @@ final class PanelStore: ObservableObject {
                         self.online = true; completion?(true)
                     } catch {
                         self.online = false
-                        if action != nil { self.error = self.p.text("The service response could not be read. Your draft was kept.", "無法讀取服務回覆，已保留目前輸入。") }
-                        completion?(false)
+                        fail(self.p.text("The service response could not be read. Your draft was kept.", "無法讀取服務回覆，已保留目前輸入。"))
                     }
                 }
             }.resume()
         } catch {
             if action == nil { fetching = false }; online = false; onChange?()
-            if action != nil { self.error = p.text("Open the local service before saving. Your draft was kept.", "請先開啟本機服務，已保留目前輸入。") }
-            completion?(false)
+            fail(p.text("Open the local service before saving. Your draft was kept.", "請先開啟本機服務，已保留目前輸入。"))
         }
     }
 
@@ -124,10 +124,10 @@ final class PanelStore: ObservableObject {
         action["action"] = name; action["ifRevision"] = state?.revision ?? 0
         if let account { action["accountId"] = account }
         pending.insert(key)
-        request(action) { success in self.pending.remove(key); completion?(success) }
+        request(action, completion: { success in self.pending.remove(key); completion?(success) })
     }
 
-    func save(_ settings: [String: Any], revision: Int, completion: @escaping (Bool) -> Void) {
-        request(["action": "update-config", "settings": settings, "ifRevision": revision], completion: completion)
+    func save(_ settings: [String: Any], revision: Int, onError: ((String) -> Void)? = nil, completion: @escaping (Bool) -> Void) {
+        request(["action": "update-config", "settings": settings, "ifRevision": revision], onError: onError, completion: completion)
     }
 }

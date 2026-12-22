@@ -11,7 +11,7 @@ Track quota, switch accounts, and schedule independent wakeups from a native mac
 [![CI](https://github.com/liangyu-git/claude-account-panel/actions/workflows/ci.yml/badge.svg)](https://github.com/liangyu-git/claude-account-panel/actions/workflows/ci.yml)
 [![macOS 14+](https://img.shields.io/badge/macOS-14%2B-111827?logo=apple&logoColor=white)](#get-started)
 [![Apple Silicon](https://img.shields.io/badge/Apple-Silicon-555555)](#get-started)
-[![Preview](https://img.shields.io/badge/version-0.3.0_preview-f59e0b)](#preview-status)
+[![Preview](https://img.shields.io/badge/version-0.3.1_preview-f59e0b)](#preview-status)
 [![MIT License](https://img.shields.io/badge/license-MIT-14b8a6)](LICENSE)
 
 [Get started](#get-started) · [繁體中文](README.zh-Hant.md) · [Usage guide](docs/USAGE.md) · [How switching works](docs/RULES.md)
@@ -41,7 +41,7 @@ Enable **Rules → Return to the highest available rank**, drag accounts into or
 | **Visible rule saves** | A fixed Save & apply bar, unsaved-change feedback and saved global thresholds. Closing the panel keeps your draft for this app session. |
 | **Predictable switching** | Drag accounts into rank 1, 2, 3…; return to each recovered higher rank, with thresholds, cooldown and fresh reset confirmation. |
 | **One shared selection** | Opted-in local Claude Code profiles follow the panel on their next request. Manual selection and automatic mode are one click away. |
-| **Independent wakeups** | Per-account times, weekdays, timezone, model, prompt, timeout and skip-active-window behavior. |
+| **Independent wakeups** | Per-account times, weekdays and timezone, with flexible time entry and a visible result when the schedule is skipped. |
 | **Native macOS feel** | A non-detachable menu popover on the clicked display, an unmistakable orange active account, and adaptive sizing. |
 | **Make it yours** | Light/dark appearance, accent, density, used/remaining quota, menu-bar labels, notifications, English and Traditional Chinese. |
 
@@ -60,7 +60,7 @@ For **Apple Silicon · macOS 14+**. Install [official Claude Code](https://code.
 brew install --cask liangyu-git/tap/claude-account-panel
 ```
 
-Homebrew adds the public tap and trusts only this cask. Open **Claude Account Panel** from Applications. No Xcode or source build is needed. You can also [download the DMG or ZIP](https://github.com/liangyu-git/claude-account-panel/releases/tag/v0.3.0). This ad hoc signed preview may need **System Settings → Privacy & Security → Open Anyway** on first launch, before using its command line.
+Homebrew adds the public tap and trusts only this cask. Open **Claude Account Panel** from Applications. No Xcode or source build is needed. You can also [download the DMG or ZIP](https://github.com/liangyu-git/claude-account-panel/releases/tag/v0.3.1). This ad hoc signed preview may need **System Settings → Privacy & Security → Open Anyway** on first launch, before using its command line.
 
 1. **Follow the first-run guide.** Review the suggested local profile and choose whether to import it. Login and conversation files stay in place. You can add other profiles or sign in separately through official Claude Code.
 2. **Choose which sessions participate.** Use **Set up routing…** to opt in profile directories, review the destination account/organization, and enable shared routing.
@@ -117,7 +117,7 @@ Read the [architecture and security notes](docs/ARCHITECTURE.md) for the trust b
 
 ## Preview status
 
-**0.3.0 is an early preview**, available through Homebrew and as versioned DMG/ZIP downloads. The app is ad hoc signed and is **not Apple notarized**. If macOS blocks the first launch, use **System Settings → Privacy & Security → Open Anyway** for this app.
+**0.3.1 is an early preview**, available through Homebrew and as versioned DMG/ZIP downloads. The app is ad hoc signed and is **not Apple notarized**. If macOS blocks the first launch, use **System Settings → Privacy & Security → Open Anyway** for this app.
 
 Usage polling defaults to 120 seconds; response headers can update quota sooner, and the panel reads the local cache every 3 seconds. This is not a provider push feed. OAuth usage/profile endpoints may change.
 
