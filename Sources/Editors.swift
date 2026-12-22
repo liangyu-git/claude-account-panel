@@ -10,6 +10,7 @@ struct AccountEditor: View {
     @State private var times: String
     @State private var page = "profile"
     @State private var saving = false
+    @State private var saveError: String?
     init(store: PanelStore, account: Account, initialPage: String = "profile") {
         self.store = store
         _draft = State(initialValue: account.config)
@@ -20,7 +21,7 @@ struct AccountEditor: View {
     var p: Preferences { store.p }
     var body: some View {
         VStack(spacing: 0) {
-            HStack { Text(p.text("Account settings", "帳號設定")).font(.headline); Spacer(); Button(p.text("Done", "完成")) { dismiss() } }.padding(18)
+            HStack { Text(p.text("Account settings", "帳號設定")).font(.headline); Spacer(); Button(p.text("Cancel", "取消")) { dismiss() }.disabled(saving) }.padding(18)
             Picker(p.text("Section", "分頁"), selection: $page) { Text(p.text("Profile", "帳號")).tag("profile"); Text(p.text("Wakeup", "喚醒")).tag("wakeup") }.pickerStyle(.segmented).labelsHidden().padding(.horizontal, 18)
             Form {
                 if page == "profile" {
@@ -53,8 +54,12 @@ struct AccountEditor: View {
                 } else {
                     Section {
                         Toggle(p.text("Enable this schedule", "啟用此帳號排程"), isOn: $draft.wakeup.enabled)
-                        TextField(p.text("Times, separated by commas", "時間，以逗號分隔"), text: $times)
+                        TextField(p.text("Times (24-hour)", "時間（24 小時制）"), text: $times, prompt: Text("9:00, 14:30"), axis: .vertical).lineLimit(1...3)
+                        Text(p.text("Separate times with commas or line breaks.", "多個時間可用逗號或換行分隔。")).font(.caption).foregroundStyle(.secondary)
                         TextField(p.text("Timezone (local or IANA)", "時區（local 或 IANA 名稱）"), text: $draft.wakeup.timeZone)
+                        if let zone = WakeupTime.zoneLabel(draft.wakeup.timeZone.trimmingCharacters(in: .whitespacesAndNewlines), chinese: p.isChinese) {
+                            Text(zone).font(.caption).foregroundStyle(.secondary)
+                        }
                         HStack(spacing: 4) {
                             ForEach(0..<7) { day in
                                 let name = p.isChinese ? ["一", "二", "三", "四", "五", "六", "日"][day] : ["M", "T", "W", "T", "F", "S", "S"][day]
@@ -69,23 +74,51 @@ struct AccountEditor: View {
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
-            }.formStyle(.grouped)
-            HStack {
-                Button(p.text("Reload saved settings", "重新載入已儲存設定")) {
-                    if let account = store.state?.accounts.first(where: { $0.id == draft.id }) { draft = account.config; revision = store.state?.revision ?? revision; times = draft.wakeup.times.joined(separator: ", ") }
-                }.buttonStyle(.borderless)
-                Spacer()
-                Button(saving ? p.text("Saving…", "儲存中…") : p.text("Save", "儲存")) { save() }.buttonStyle(.borderedProminent).disabled(saving)
+            }.formStyle(.grouped).disabled(saving)
+            VStack(alignment: .leading, spacing: 8) {
+                if let saveError {
+                    Label(saveError, systemImage: "exclamationmark.circle").font(.callout).foregroundStyle(.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                HStack {
+                    Button(p.text("Reload saved settings", "重新載入已儲存設定")) {
+                        if let account = store.state?.accounts.first(where: { $0.id == draft.id }) {
+                            draft = account.config
+                            revision = store.state?.revision ?? revision
+                            times = draft.wakeup.times.joined(separator: ", ")
+                            saveError = nil
+                        }
+                    }.buttonStyle(.borderless).disabled(saving)
+                    Spacer()
+                    Button(saving ? p.text("Saving…", "儲存中…") : p.text("Save", "儲存")) { save() }.buttonStyle(.borderedProminent).disabled(saving)
+                }
             }.padding(18)
         }.frame(width: min(500, max(320, layout.size.width - 20)), height: min(650, max(350, layout.size.height - 24)))
-        .alert(p.text("Could not save", "無法儲存"), isPresented: Binding(get: { store.error != nil }, set: { if !$0 { store.error = nil } })) { Button(p.text("Keep editing", "繼續編輯")) { store.error = nil } } message: { Text(store.error ?? "") }
+        .interactiveDismissDisabled(saving)
     }
     private func save() {
-        draft.wakeup.times = times.split { ",，;\n".contains($0) }.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-        guard let state = store.state, state.accounts.contains(where: { $0.id == draft.id }) else { store.error = p.text("This account was removed. Your draft was kept.", "此帳號已被移除，已保留目前輸入。"); return }
-        let accounts = state.accounts.map { $0.id == draft.id ? draft.payload : $0.config.payload }
+        guard !saving else { return }
+        saveError = nil
+        var proposed = draft
+        do {
+            proposed.wakeup.times = try WakeupTime.parse(times, enabled: draft.wakeup.enabled, weekdays: draft.wakeup.weekdays)
+        } catch {
+            page = "wakeup"
+            saveError = (error as? WakeupTime.InputError)?.message(chinese: p.isChinese)
+                ?? p.text("Check the wakeup times.", "請檢查喚醒時間。")
+            return
+        }
+        proposed.wakeup.timeZone = proposed.wakeup.timeZone.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let state = store.state, state.accounts.contains(where: { $0.id == draft.id }) else {
+            saveError = p.text("This account was removed. Your draft was kept.", "此帳號已被移除，已保留目前輸入。")
+            return
+        }
+        let accounts = state.accounts.map { $0.id == proposed.id ? proposed.payload : $0.config.payload }
         saving = true
-        store.save(["accounts": accounts], revision: revision) { success in saving = false; if success { dismiss() } }
+        store.save(["accounts": accounts], revision: revision, onError: { saveError = $0 }) { success in
+            saving = false
+            if success { dismiss() }
+        }
     }
 }
 

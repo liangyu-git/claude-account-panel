@@ -20,6 +20,9 @@ ROOT=Path(__file__).resolve().parents[1]
 def main():
     with tempfile.TemporaryDirectory(prefix='cap-contract-') as d:
         root=Path(d)
+        wakeup=root/'wakeup-time-tests'
+        subprocess.run(['swiftc','-swift-version','5',str(ROOT/'Sources/WakeupTime.swift'),str(ROOT/'tests/WakeupTimeTests.swift'),'-o',str(wakeup)],check=True)
+        subprocess.run([str(wakeup)],check=True)
         ordering=root/'account-ordering-tests'
         subprocess.run(['swiftc','-parse-as-library','-swift-version','5','-framework','AppKit','-framework','SwiftUI',str(ROOT/'Sources/AccountOrder.swift'),str(ROOT/'tests/AccountOrderingTests.swift'),'-o',str(ordering)],check=True)
         subprocess.run([str(ordering)],check=True)

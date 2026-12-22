@@ -83,3 +83,11 @@ threshold, profile overrides, or provider-enforced limits.
 鎖定。停用帳號保留位置但略過，新帳號排最後；重排需完整且不重複的 ID 清單，
 過期版本或無效設定不會部分套用。預設 `returnPolicy` 仍為 `preferred`，
 啟用順位後才改為 `priority`，不會自動改變既有使用者的切回策略。
+
+The editor accepts one- or two-digit hours, including full-width numerals and
+colons, and normalizes them to `HH:mm` before saving. Schedule times and the
+latest outcome are displayed in the configured timezone. When an active usage
+window causes a skip, the outcome names the reason.
+
+喚醒編輯接受 `9:00` 與全形 `９：００`，儲存時統一成 `09:00`。排程與最近結果以
+設定的時區顯示，已有使用時段而略過時會標明原因。
