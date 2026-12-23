@@ -32,6 +32,36 @@ class RankedReturnTests(unittest.TestCase):
         second=self.choose();self.assertEqual(second.account_id,"work");apply_decision(self.state,second,self.now)
         self.now=2001;self.samples=all_snapshots(self.config,2001)
         self.assertEqual(self.choose().account_id,"personal")
+    def test_early_voucher_reset_returns_before_the_unchanged_deadline(self):
+        # A provider reset voucher zeroes usage but keeps advertising the original weekly deadline.
+        for key in ("five_hour", "seven_day"):
+            with self.subTest(window=key):
+                self.setUp()
+                deadline = self.samples["personal"]["usage"][key]["resetsAt"]
+                self.samples["personal"]["usage"][key]["usedPercentage"] = 100
+                self.assertEqual(self.choose().account_id, "work")
+                apply_decision(self.state, self.choose(), self.now)
+                self.now = 1100
+                self.samples = all_snapshots(self.config, self.now)
+                self.samples["personal"]["usage"][key].update(usedPercentage=0, resetsAt=deadline)
+                self.assertLess(self.now, deadline)
+                self.assertEqual(self.choose().account_id, "personal")
+                # Spending the refreshed allowance in the same period blocks the account again.
+                apply_decision(self.state, self.choose(), self.now)
+                self.now = 1200
+                self.samples = all_snapshots(self.config, self.now)
+                self.samples["personal"]["usage"][key].update(usedPercentage=100, resetsAt=deadline)
+                self.assertEqual(self.choose().account_id, "work")
+    def test_early_reset_needs_a_newer_reading_beyond_the_margin(self):
+        self.samples["personal"] = snapshot(20, 100)
+        apply_decision(self.state, self.choose(), self.now)
+        self.samples["personal"]["usage"]["seven_day"]["usedPercentage"] = 0
+        self.assertEqual(self.choose().account_id, "work")  # Same timestamp, not newer proof.
+        self.now = 1100
+        self.samples = all_snapshots(self.config, self.now)
+        self.samples["personal"] = snapshot(20, 88, now=self.now)
+        self.samples["personal"]["usage"]["seven_day"]["resetsAt"] = 11000
+        self.assertEqual(self.choose().account_id, "work")  # 90% threshold, 5-point margin.
     def test_rank_is_authoritative_not_the_legacy_favorite(self):
         self.config["preferredAccount"]="research"
         self.assertEqual(self.choose().account_id,"personal")
