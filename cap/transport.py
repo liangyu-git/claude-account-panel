@@ -22,6 +22,9 @@ from .configuration import ConfigurationError
 # Many local agents can stream at once. The bound only guards against runaway local clients.
 RELAY_CAPACITY = 256
 VERIFY_WAIT = 30
+# These clear by themselves, for example while logins synchronize after a restart. A 401 would
+# tell Claude Code to sign in again; a 503 makes it retry.
+TRANSIENT_AUTH = {"sync-busy", "source-busy", "profile-unavailable", "profile-cooldown", "stopped"}
 MAX_BODY = 32 * 1024 * 1024
 MAX_DECODED = 64 * 1024 * 1024
 HOP = {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailer", "transfer-encoding", "upgrade", "host", "content-length"}
@@ -195,12 +198,13 @@ class Handler(BaseHTTPRequestHandler):
             self.json_response(403, {"error":"This endpoint accepts local native clients only."}); return False
         return True
 
-    def json_response(self, status, data):
+    def json_response(self, status, data, headers=None):
         body = json.dumps(data, ensure_ascii=False, allow_nan=False).encode()
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
+        for key, value in (headers or {}).items(): self.send_header(key, value)
         self.send_header("Connection", "close")
         self.end_headers()
         self.close_connection = True
@@ -246,6 +250,8 @@ class Handler(BaseHTTPRequestHandler):
         except ConfigurationError as error:
             self.json_response(400, {"error":str(error), "issues":[i.as_dict() for i in error.issues]})
         except AuthError as error:
+            if error.code in TRANSIENT_AUTH:
+                self.json_response(503, {"type":"error", "error":{"type":"api_error", "code":error.code, "message":str(error)}}, {"Retry-After":"2"}); return
             self.json_response(401, {"type":"error", "error":{"type":"authentication_error", "code":error.code, "message":str(error)}})
         except (ValueError, UnicodeError, RecursionError) as error:
             self.json_response(400, {"error":str(error) if isinstance(error, ValueError) and not isinstance(error, json.JSONDecodeError) else "Invalid request."})

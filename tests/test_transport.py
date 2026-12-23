@@ -100,6 +100,18 @@ class TransportTests(TransportFixture):
         self.assertEqual(self.model(headers={"Authorization":"Bearer mismatching-token-value-long-enough"})[0],401)
         self.assertEqual(self.upstream.calls,[])
 
+    def test_temporary_login_states_ask_for_a_retry_instead_of_a_new_login(self):
+        from cap.auth import AuthError
+        token=self.runtime.acquire("personal").token
+        for code,expected in (("sync-busy",503),("source-busy",503),("profile-unavailable",503),("profile-cooldown",503),("stopped",503),("login-required",401),("identity-mismatch",401)):
+            with self.subTest(code=code),patch.object(self.relay,"source_login",side_effect=AuthError(code,"Synthetic state.")):
+                client=http.client.HTTPConnection("127.0.0.1",self.relay.server_port,timeout=4)
+                client.request("POST","/relay/"+self.runtime.config["relayToken"]+"/personal/v1/messages",body=b"{}",headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"})
+                response=client.getresponse();response.read();client.close()
+                self.assertEqual(response.status,expected)
+                self.assertEqual(response.getheader("Retry-After"),"2" if expected==503 else None)
+        self.assertEqual(self.upstream.calls,[])
+
     def test_unsupported_paths_and_bad_json_never_reach_upstream(self):
         for path in ("/api/oauth/profile","/v1/../messages","/v1/messages/extra","/v1/%6dessages"):
             self.assertEqual(self.model(path=path)[0],403)
