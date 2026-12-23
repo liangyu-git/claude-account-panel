@@ -18,6 +18,7 @@ LOGIN_LABEL = "io.github.liangyu-git.claude-account-panel.login"
 RESUME_FILE = "resume-after-upgrade.json"
 RESUME_SECONDS = 24 * 3600
 RESUMABLE = ("routingEnabled", "schedulingEnabled")
+DRAIN_SECONDS = 600
 
 
 def launchctl(*args, check=False):
@@ -114,6 +115,27 @@ def _start_service(directory,bundle,claude):
     if bundle and ConfigurationStore(directory).snapshot()["preferences"]["launchAtLogin"]: _set_login(True,bundle)
 
 
+def drain(directory, limit=DRAIN_SECONDS):
+    """Wait for replies in progress. Any doubt falls back to the service's own short shutdown wait."""
+    from .cli import request
+    deadline, failures, shown = time.monotonic()+limit, 0, None
+    while time.monotonic() < deadline:
+        try: state=request({"action":"drain"},directory)
+        except ValueError: return False  # Stopped, or its routes need the uninstall step's error report.
+        except OSError as error:
+            failures+=1
+            if isinstance(getattr(error,"reason",error),ConnectionRefusedError) or failures >= 5: return False
+        else:
+            failures=0
+            if state.get("closed") and not state.get("busy"): return True
+            if state.get("busy") != shown:
+                shown=state.get("busy")
+                print(f"Waiting for {shown} active request(s) to finish, up to {limit//60} minutes. New requests go directly to Claude.",flush=True)
+        time.sleep(.5)
+    print("Some replies are still running and will be closed.",flush=True)
+    return False
+
+
 def uninstall(resume=False):
     """Do not remove app data until all owned routes have been restored successfully.
 
@@ -128,6 +150,7 @@ def _uninstall(resume):
     directory=data_directory()
     paths={label:agent_path(label) for label in (LOGIN_LABEL,SERVICE_LABEL)}
     domain=f"gui/{os.getuid()}"
+    if resume: drain(directory)
     launchctl("bootout",domain+"/"+LOGIN_LABEL)
     launchctl("bootout",domain+"/"+SERVICE_LABEL)
     if directory.exists():

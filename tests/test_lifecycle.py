@@ -1,11 +1,12 @@
 from cap import plists
 from pathlib import Path
 import subprocess
+import urllib.error
 from unittest.mock import patch
 
 from cap.cli import main
 from cap.config_store import ConfigurationStore
-from cap.lifecycle import LOGIN_LABEL,RESUME_FILE,SERVICE_LABEL,agent_path,uninstall,start_service
+from cap.lifecycle import LOGIN_LABEL,RESUME_FILE,SERVICE_LABEL,agent_path,drain,uninstall,start_service
 from cap.runtime import Runtime
 from cap.storage import StorageConflict,atomic_json,read_json
 from tests.test_runtime import RuntimeFixture
@@ -77,6 +78,21 @@ class UpgradeResumeTests(RuntimeFixture):
     def switches(self):
         value=read_json(self.directory/"config.json");return value["routingEnabled"],value["schedulingEnabled"]
     def reopen(self):start_service(claude="/usr/bin/false")
+
+    def test_upgrade_waits_for_replies_but_a_manual_uninstall_does_not(self):
+        order=[]
+        with patch("cap.lifecycle.drain",side_effect=lambda directory:order.append("drain")),patch("cap.lifecycle.launchctl",side_effect=lambda *a,**k:order.append(a[0])):
+            uninstall(resume=True);self.assertEqual(order[:2],["drain","bootout"])
+            order.clear();uninstall();self.assertNotIn("drain",order)
+
+    def test_drain_waits_until_closed_and_gives_up_safely(self):
+        states=[{"busy":2,"closed":False},TimeoutError(),{"busy":1,"closed":True},{"busy":0,"closed":True}]
+        with patch("cap.lifecycle.time.sleep"),patch("cap.cli.request",side_effect=states) as call:
+            self.assertTrue(drain(self.directory));self.assertEqual(call.call_count,4)
+        for failure,calls in ((urllib.error.URLError(ConnectionRefusedError()),1),(ValueError("no service"),1),(TimeoutError(),5)):
+            with self.subTest(failure=failure),patch("cap.lifecycle.time.sleep"),patch("cap.cli.request",side_effect=failure) as call:
+                self.assertFalse(drain(self.directory));self.assertEqual(call.call_count,calls)
+        with patch("cap.cli.request",return_value={"busy":1,"closed":True}):self.assertFalse(drain(self.directory,limit=0.6))
 
     def test_homebrew_upgrade_restores_only_the_switches_that_were_on_and_only_once(self):
         for state in ((True,True),(True,False),(False,True),(False,False)):
