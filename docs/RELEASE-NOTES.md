@@ -1,15 +1,12 @@
-# Claude Account Panel 0.3.4 preview
+# Claude Account Panel 0.3.5 preview
 
-Homebrew upgrades now restore shared switching and scheduled wakeups. Open the panel
-within 24 hours of the upgrade and the switches that were on return, once. Homebrew
-normally reopens a panel that was running.
+The local service keeps the same port across restarts and upgrades. It previously chose
+a new one each time, so a session retrying during an upgrade could fail with
+`Connection refused (ECONNREFUSED)`. If another program has taken the port, the service
+still picks a new one and leaves the other program alone.
 
-**Upgrading from 0.3.3 or earlier:** the older version turns both off without saving
-their state, so enable them once by hand. Later upgrades restore them.
-
-Homebrew uses the same step for upgrades and removals, so reinstalling and opening the
-app within 24 hours of `brew uninstall` restores them too. Running
-`claude-account uninstall` yourself leaves both off.
+Requests that arrive while logins synchronize after a restart now receive a retryable
+response instead of an authentication error.
 
 ```sh
 brew update
@@ -17,17 +14,18 @@ brew upgrade --cask liangyu-git/tap/claude-account-panel
 ```
 
 Apple Silicon, macOS 14+. Ad hoc signed preview. An upgrade waits up to 15 seconds for
-replies in progress, then closes them; upgrade while your sessions are idle.
+replies in progress, then closes them; upgrade while your sessions are idle. Upgrades
+from 0.3.4 restore switching and wakeups when the panel reopens within 24 hours; from
+0.3.3 or earlier, enable both once by hand.
 
 ## 繁體中文
 
-透過 Homebrew 升級後，會自動恢復共用切換與喚醒排程：24 小時內開啟面板，就會恢復原本
-開啟的項目，且只恢復一次。原本開著的面板通常會由 Homebrew 重新開啟。
+本機服務重啟或升級後會沿用同一個連接埠。先前每次啟動都會更換，升級期間正在重試的
+session 可能出現 `Connection refused (ECONNREFUSED)`。若該連接埠已被其他程式占用，
+服務會改用新的，不影響對方。
 
-**從 0.3.3 或更早版本升級：** 舊版會直接關閉兩者而不記錄狀態，請手動開啟一次；之後
-升級就會自動恢復。
+重啟後登入同步期間送達的請求，現在會收到可重試的回應，不再顯示登入錯誤。
 
-Homebrew 的升級與移除使用同一個步驟，因此 `brew uninstall` 後 24 小時內重新安裝並開啟
-也會恢復。自行執行 `claude-account uninstall` 則會維持停用。
-
-升級時最多等待進行中的回覆 15 秒，之後會關閉連線，請在 session 閒置時升級。
+升級時最多等待進行中的回覆 15 秒，之後會關閉連線，請在 session 閒置時升級。從 0.3.4
+升級時，24 小時內重新開啟面板會自動恢復共用切換與喚醒排程；從 0.3.3 或更早版本升級，
+仍需手動開啟一次。
