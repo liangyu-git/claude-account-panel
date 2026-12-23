@@ -26,6 +26,8 @@ OAuth/refresh tokens are never persisted or logged. Captured access tokens have 
 
 Settings use an optimistic revision, whole-config validation, process/file locks and private fsync/replace writes. Profile edits are journaled before modification, reject symlinks/other gateways/auth overrides, preserve unrelated keys and restore only exact owned values. Partial operations attempt rollback; interrupted activation/restoration is recovered on startup. Multiple filesystem files are **not one atomic filesystem transaction**: persistent I/O failures can leave restoration pending. Keep the private recovery records until restore succeeds. Uninstall fails if restoration cannot finish, and never deletes login profiles or conversations.
 
+Homebrew runs one uninstall step for upgrades and removals and does not say which. That step passes `--resume-on-reopen`, which records only which of the two switches (routing, scheduling) were on, after routes are restored. The next service start within 24 hours applies the record through normal validation and deletes it. Expired, future-dated or damaged records are discarded. Per-profile consent is never changed, and an uninstall without the flag deletes the record.
+
 Network/process waits are outside the global state lock. Background queues, cold auth synchronizations, streams, request size, decoded gzip size, chunk count, header size and wakeup processes are bounded. Late results carry profile generation checks. A stream keeps its selected identity, and ambiguous/partial failures are never retried. Shutdown waits up to 15 seconds for streams before closing them and restoring routes.
 
 The threat boundary is the current macOS user: another process running as that user can read their private state and control their Claude settings. This is not a multi-user network service. Events contain routing/status codes, not conversation bodies. State may contain local profile paths, account email/organization labels, quota and reset times; exports disclose paths/labels and omit capabilities. The history and packages must be scanned before release.
@@ -61,7 +63,7 @@ SwiftUI 只讀本機快取，不接觸憑證。背景服務把短控制請求與
 
 認證交由官方 CLI，透過權限 0600 的暫存設定檔與一次性本機票券取得記憶體中的 access token，並在本機結束同步請求，不執行模型推論。程序參數只有檔名，不含權杖或共用轉送識別。官方 metadata 與 TLS 身分查詢需一致；既有帳號／組織綁定變更時要求確認特定新身分。失敗停止自動重試；暫時身分查詢失敗只在五分鐘記憶體期限內重試查詢，不重開 CLI。
 
-設定整份驗證、帶版本控制，使用私人檔案與日誌。還原只處理仍由本工具持有的連線值，保留其他變更。多個檔案無法組成單一原子交易；若持續 I/O 失敗，需保留私人復原資料並重試，解除安裝會阻擋清除。登入與對話不會刪除。
+設定整份驗證、帶版本控制，使用私人檔案與日誌。還原只處理仍由本工具持有的連線值，保留其他變更。多個檔案無法組成單一原子交易；若持續 I/O 失敗，需保留私人復原資料並重試，解除安裝會阻擋清除。登入與對話不會刪除。Homebrew 升級與移除共用同一步驟，會以 `--resume-on-reopen` 只記錄切換與排程是否開啟；24 小時內下次啟動時經正常驗證恢復一次並刪除紀錄，過期或損壞則捨棄，不更改各目錄的同意設定。
 
 這是目前 macOS 使用者的本機工具，不是多人網路服務。同使用者程序本來就可能讀到其私人設定。狀態可包含本機路徑、電子郵件／組織、額度與時間；事件不保存對話，匯出排除控制識別但包含路徑／標籤。發布前需掃描完整 Git 歷史與安裝包。
 

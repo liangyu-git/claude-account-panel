@@ -39,14 +39,15 @@ def main(argv=None):
         sub.add_parser(command).add_argument("account")
     add=sub.add_parser("add"); add.add_argument("name")
     profile=add.add_mutually_exclusive_group(); profile.add_argument("--profile",type=Path); profile.add_argument("--default-profile",action="store_true")
-    for command in ("auto","refresh","enable","disable","export","open","uninstall"): sub.add_parser(command)
+    for command in ("auto","refresh","enable","disable","export","open"): sub.add_parser(command)
+    remove=sub.add_parser("uninstall"); remove.add_argument("--resume-on-reopen",action="store_true",help="restore switching and wakeups if the app is reopened within 24 hours; used by Homebrew upgrades")
     start=sub.add_parser("start"); start.add_argument("--app-bundle",type=Path); start.add_argument("--claude-path")
     login=sub.add_parser("login-item"); login.add_argument("enabled",choices=("true","false")); login.add_argument("--app-bundle",type=Path,required=True)
     args=parser.parse_args(argv)
     if args.command in ("start","uninstall","login-item"):
         from .lifecycle import start_service,uninstall,set_login
         if args.command=="start": start_service(args.app_bundle,args.claude_path)
-        elif args.command=="uninstall": uninstall(); print("Routes restored. Logins and conversations were preserved.")
+        elif args.command=="uninstall": uninstall(args.resume_on_reopen); print("Routes restored. Logins and conversations were preserved.")
         else: set_login(args.enabled=="true",args.app_bundle)
         return 0
     if args.command=="open":

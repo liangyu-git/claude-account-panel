@@ -8,13 +8,16 @@ import sys
 import time
 
 from .service import data_directory
-from .storage import SettingsRoutes, StorageConflict, atomic_json, file_lock, owned_regular_file, private_directory
+from .storage import SettingsRoutes, StorageConflict, atomic_json, file_lock, owned_regular_file, private_directory, read_json
 from .config_store import ConfigurationStore
 from .statusline import StatusLines
 from . import plists
 
 SERVICE_LABEL = "io.github.liangyu-git.claude-account-panel.service"
 LOGIN_LABEL = "io.github.liangyu-git.claude-account-panel.login"
+RESUME_FILE = "resume-after-upgrade.json"
+RESUME_SECONDS = 24 * 3600
+RESUMABLE = ("routingEnabled", "schedulingEnabled")
 
 
 def launchctl(*args, check=False):
@@ -65,6 +68,23 @@ def _set_login(enabled, bundle):
     launchctl("bootstrap",domain,str(path),check=True)
 
 
+def pending_resume(directory):
+    """Switches that a recent package-manager removal turned off; anything doubtful means none."""
+    try: record=read_json(directory/RESUME_FILE,{})
+    except (OSError,ValueError): return {}
+    saved=record.get("savedAt") if isinstance(record,dict) else None
+    if type(saved) not in (int,float) or not 0 <= time.time()-saved <= RESUME_SECONDS: return {}
+    return {key:True for key in RESUMABLE if record.get(key) is True}
+
+
+def _resume(directory):
+    """Restore the saved switches once. The service still checks every route before applying it."""
+    for key in pending_resume(directory):
+        try: ConfigurationStore(directory).update(lambda c,key=key:c.update({key:True}))
+        except (OSError,ValueError): pass  # Starting with a switch off is safe; the panel can enable it.
+    (directory/RESUME_FILE).unlink(missing_ok=True)
+
+
 def start_service(bundle=None, claude=None):
     directory=private_directory(data_directory())
     with file_lock(directory/"lifecycle.lock"):
@@ -79,9 +99,11 @@ def _start_service(directory,bundle,claude):
         if re.search(rb"\bpid = [0-9]+",job.stdout): return
         # Re-register the current bundle path if a loaded job exited or the app moved.
         launchctl("bootout",domain+"/"+SERVICE_LABEL)
+    claude=claude or claude_executable()
+    _resume(directory)
     # The CLI is launched with the explicitly installed Homebrew Python, never Apple's Xcode stub.
     entry=Path(__file__).resolve().parents[1]/"backend.py"
-    args=[sys.executable,str(entry),"--data-dir",str(directory),"--claude-path",claude or claude_executable()]
+    args=[sys.executable,str(entry),"--data-dir",str(directory),"--claude-path",claude]
     for name in ("service.out.log","service.err.log"):
         path=directory/name; owned_regular_file(path)
         if not path.exists(): path.touch(mode=0o600)
@@ -92,13 +114,17 @@ def _start_service(directory,bundle,claude):
     if bundle and ConfigurationStore(directory).snapshot()["preferences"]["launchAtLogin"]: _set_login(True,bundle)
 
 
-def uninstall():
-    """Do not remove app data until all owned routes have been restored successfully."""
+def uninstall(resume=False):
+    """Do not remove app data until all owned routes have been restored successfully.
+
+    A package manager runs the same step for upgrades and removals. With resume, reopening
+    the app soon afterwards restores the switches that this step turns off.
+    """
     with file_lock(private_directory(data_directory())/"lifecycle.lock"):
-        _uninstall()
+        _uninstall(resume)
 
 
-def _uninstall():
+def _uninstall(resume):
     directory=data_directory()
     paths={label:agent_path(label) for label in (LOGIN_LABEL,SERVICE_LABEL)}
     domain=f"gui/{os.getuid()}"
@@ -114,6 +140,11 @@ def _uninstall():
                     routes.restore()
                     StatusLines(directory, Path.home()).reconcile([])
                     store=ConfigurationStore(directory)
+                    # A repeated upgrade before reopening must not forget the earlier choice.
+                    wanted=pending_resume(directory) if resume else {}
+                    if resume: wanted.update({key:True for key in RESUMABLE if store.snapshot()[key]})
+                    if wanted: atomic_json(directory/RESUME_FILE,{**wanted,"savedAt":time.time()})
+                    else: (directory/RESUME_FILE).unlink(missing_ok=True)
                     store.update(lambda c:c.update(routingEnabled=False,schedulingEnabled=False))
                 break
             except BlockingIOError:

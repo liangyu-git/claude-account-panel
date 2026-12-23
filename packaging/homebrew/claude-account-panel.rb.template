@@ -21,7 +21,11 @@ cask "claude-account-panel" do
   uninstall quit:   "io.github.liangyu-git.claude-account-panel",
             script: {
               executable: "#{HOMEBREW_PREFIX}/opt/python@3.13/bin/python3.13",
-              args:       ["#{appdir}/Claude Account Panel.app/Contents/Resources/panelctl.py", "uninstall"],
+              args:       [
+                "#{appdir}/Claude Account Panel.app/Contents/Resources/panelctl.py",
+                "uninstall",
+                "--resume-on-reopen",
+              ],
               sudo:       false,
             }
 
