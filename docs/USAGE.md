@@ -141,6 +141,8 @@ Private state: `~/Library/Application Support/ClaudeAccountPanel/` (mode 0700, s
 
 After `brew upgrade`, shared switching and scheduled wakeups return to their previous state the first time the panel opens, if that happens within 24 hours. Homebrew normally reopens a panel that was running; otherwise, or if macOS asks for approval first, open it yourself. Homebrew uses the same step for upgrades and removals, so reinstalling and opening the app within 24 hours of `brew uninstall` restores them too. Running `claude-account uninstall` yourself never does. A profile now controlled by another gateway is left alone, and switching stays off. Upgrades from 0.3.3 or earlier still need both switches enabled once by hand.
 
+The service keeps the same local port across restarts and upgrades, so a session that was retrying can reconnect by itself once the service is back. If another program has taken that port, the service picks a new one; a session that still shows a refused connection then needs its last message sent again.
+
 The private prototype used a different directory (`Claude Account Panel`, with spaces) and different job labels. This preview does not migrate, overwrite or stop it. Disable the prototype's routing before importing the same profiles into the public preview; gateway conflicts are intentionally rejected. Development can run alongside it using isolated synthetic profiles.
 
 ## Develop and verify

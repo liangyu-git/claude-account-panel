@@ -30,6 +30,8 @@ Homebrew runs one uninstall step for upgrades and removals and does not say whic
 
 Network/process waits are outside the global state lock. Background queues, cold auth synchronizations, streams, request size, decoded gzip size, chunk count, header size and wakeup processes are bounded. Late results carry profile generation checks. A stream keeps its selected identity, and ambiguous/partial failures are never retried. Shutdown waits up to 15 seconds for streams before closing them and restoring routes.
 
+Both listeners reuse the ports in the previous `connection.json`, so route URLs stay valid for clients that retry across a restart. A port that already accepts connections is left to its owner, because macOS allows a loopback bind to shadow a wildcard listener. Login states that clear by themselves (synchronization or identity lookup in progress, shutdown) return a retryable 503 with `Retry-After`; only states that need user action return 401.
+
 The threat boundary is the current macOS user: another process running as that user can read their private state and control their Claude settings. This is not a multi-user network service. Events contain routing/status codes, not conversation bodies. State may contain local profile paths, account email/organization labels, quota and reset times; exports disclose paths/labels and omit capabilities. The history and packages must be scanned before release.
 
 First-run setup persists completion and the last completed step in validated
