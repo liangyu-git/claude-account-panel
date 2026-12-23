@@ -1,3 +1,14 @@
+# Unreleased
+
+`brew upgrade` now lets replies finish before it stops the service, instead of closing
+them after 15 seconds. New requests go directly to each session's own account meanwhile.
+The wait is limited to 10 minutes. The step belongs to the installed version, so it first
+applies when upgrading from this version to a later one.
+
+`brew upgrade` 會等回覆跑完才停止服務，不再於 15 秒後切斷；等待期間的新請求會直接走各
+session 自己的帳號，最多等 10 分鐘。停止步驟由已安裝的版本執行，因此要從這一版升級到
+之後的版本時才會生效。
+
 # Claude Account Panel 0.3.5 preview
 
 The local service keeps the same port across restarts and upgrades. It previously chose

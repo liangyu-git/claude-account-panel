@@ -3,6 +3,7 @@ import gzip
 import http.client
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+from pathlib import Path
 import socket
 import threading
 import time
@@ -10,6 +11,7 @@ import unittest
 from unittest.mock import patch
 
 from cap.transport import BoundedServer, MAX_DECODED, RELAY_CAPACITY, RequestError, decode_body, raise_descriptor_limit
+from cap.storage import atomic_json, read_json
 from tests.test_runtime import RuntimeFixture
 
 
@@ -193,6 +195,68 @@ class TransportTests(TransportFixture):
         with self.assertRaises(RequestError): decode_body(gzip.compress(b"x"*(MAX_DECODED+1)),"gzip")
         with self.assertRaises(RequestError): decode_body(gzip.compress(b"{}")+gzip.compress(b"{}"),"gzip")
         with self.assertRaises(RequestError): decode_body(b"bad","gzip")
+
+
+class DrainTests(TransportFixture):
+    def settings(self): return read_json(Path(self.config["accounts"][0]["configDir"])/"settings.json",{}).get("env",{}).get("ANTHROPIC_BASE_URL")
+
+    def test_reply_in_progress_finishes_and_no_request_slips_in_before_the_stop(self):
+        self.upstream.hold=True
+        client,response=self.model(stream=True)
+        self.assertEqual(response.read(len(b"data: first\n\n")),b"data: first\n\n")
+        self.assertIsNotNone(self.settings())
+        code,state=self.control_request("/action",{"action":"drain"})
+        self.assertEqual((code,state),(200,{"busy":1,"closed":False}))
+        self.assertIsNone(self.settings())  # New sessions already go directly.
+        late,response2=self.model(stream=True)  # A session that has not reloaded is still served.
+        self.assertEqual(response2.status,200)
+        self.assertEqual(self.runtime.drain(),{"busy":2,"closed":False})
+        self.upstream.release.set()
+        self.assertIn(b"data: last",response.read());self.assertIn(b"data: last",response2.read());client.close();late.close()
+        deadline=time.monotonic()+3
+        while self.runtime.inflight and time.monotonic()<deadline: time.sleep(.01)
+        self.assertEqual(self.runtime.drain(),{"busy":0,"closed":True})
+        calls=len(self.upstream.calls)
+        self.assertEqual(self.model()[0],503);self.assertEqual(len(self.upstream.calls),calls)
+
+    def test_upgrade_step_waits_for_a_real_reply_through_the_control_port(self):
+        from cap.lifecycle import drain
+        self.upstream.hold=True
+        client,response=self.model(stream=True);response.read(len(b"data: first\n\n"))
+        with patch("builtins.print"),concurrent.futures.ThreadPoolExecutor(1) as pool:
+            waiting=pool.submit(drain,self.runtime.directory,20)
+            with self.assertRaises(concurrent.futures.TimeoutError): waiting.result(timeout=1.2)
+            self.upstream.release.set()
+            self.assertIn(b"data: last",response.read());client.close()
+            self.assertTrue(waiting.result(timeout=5))
+        self.assertEqual(self.runtime.inflight,0);self.assertEqual(self.model()[0],503)
+
+    def test_abandoned_upgrade_restores_routing(self):
+        self.runtime.drain();self.assertIsNone(self.settings());self.assertEqual(self.model()[0],503)
+        self.now+=15;self.runtime.expire_drain();self.assertIsNone(self.settings())
+        self.now+=1;self.runtime.expire_drain()
+        self.assertIn("/relay/",self.settings());self.assertEqual(self.model()[0],200)
+
+    def test_abandoned_upgrade_leaves_a_profile_another_gateway_claimed(self):
+        self.runtime.drain()
+        path=Path(self.config["accounts"][0]["configDir"])/"settings.json"
+        atomic_json(path,{"env":{"ANTHROPIC_BASE_URL":"https://gateway.example"}})
+        self.now+=16;self.runtime.expire_drain()
+        self.assertEqual(self.settings(),"https://gateway.example");self.assertFalse(self.runtime.config["routingEnabled"])
+
+    def test_long_drain_stops_admitting_new_requests_but_keeps_the_running_reply(self):
+        self.upstream.hold=True
+        client,response=self.model(stream=True);response.read(len(b"data: first\n\n"))
+        self.runtime.drain();self.now+=480
+        self.assertEqual(self.runtime.drain(),{"busy":1,"closed":True});self.assertEqual(self.model()[0],503)
+        self.upstream.release.set();self.assertIn(b"data: last",response.read());client.close()
+
+    def test_failed_route_restore_does_not_start_a_drain(self):
+        path=Path(self.config["accounts"][0]["configDir"])/"settings.json";before=path.read_bytes();path.write_text("[]")
+        try:
+            self.assertEqual(self.control_request("/action",{"action":"drain"})[0],400)
+            self.assertIsNone(self.runtime.drain_started);self.assertFalse(self.runtime.drain_closed)
+        finally:path.write_bytes(before)
 
 
 class ManyAgentsTests(TransportFixture):

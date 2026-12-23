@@ -24,6 +24,11 @@ from .storage import SettingsRoutes, StorageConflict, atomic_json, private_direc
 from .usage import header_observations, merge_observations, normalize_usage, query_backoff, retry_after_seconds, window_state
 
 
+# A drain lets current replies finish before an upgrade stops the service.
+DRAIN_LEASE = 15  # An abandoned upgrade stops renewing, and routing returns by itself.
+DRAIN_CLOSE_AFTER = 480  # Refuse new requests late in the wait; clients retry for a few minutes.
+
+
 class JobPool:
     """No unbounded executor queue; duplicate or excess work is retried by the next tick."""
     def __init__(self, workers, capacity):
@@ -109,6 +114,8 @@ class Runtime:
         self.port = self.relay_port = 0
         self.inflight = 0
         self.sessions = {}
+        self.drain_started = self.drain_renewed = None
+        self.drain_closed = False
         self.sequence = 0
         self.service_id = secrets.token_hex(12)
         self.restore_error = False
@@ -268,6 +275,7 @@ class Runtime:
         if not isinstance(body, dict) or not isinstance(body.get("action"), str): raise ValueError("Choose a valid action.")
         action = body["action"]
         account_id = body.get("accountId")
+        if action == "drain": return self.drain()
         if action == 'discover-profiles':
             self.discovered_profiles = discover_profiles(self.home, self.discovery_environment)
             return self.public_state()
@@ -421,9 +429,43 @@ class Runtime:
             if decision.blocked: raise ValueError(decision.reason)
             return self._account_locked(decision.account_id), copy.deepcopy(self.config)
 
+    def drain(self):
+        """Send new requests directly and report when nothing would be cut off by stopping.
+
+        Restored routes move sessions away; a session still using the old route is served until
+        the last reply ends. Closing happens under the same lock that admits requests, so no
+        reply can start between the idle check and the stop.
+        """
+        with self.edits:
+            if self.drain_started is None:
+                self.routes.restore()
+                with self.lock: self.drain_started = self.clock()
+            with self.lock:
+                now = self.drain_renewed = self.clock()
+                if now - self.drain_started >= DRAIN_CLOSE_AFTER or not self._busy_locked(): self.drain_closed = True
+                return {"busy": self._busy_locked(), "closed": self.drain_closed}
+
+    def _busy_locked(self): return self.inflight + len(self.wake_running)
+
+    def expire_drain(self):
+        if self.drain_started is None: return  # Do not make every tick wait for a settings edit.
+        with self.edits:
+            with self.lock:
+                if self.drain_started is None or self.stopping.is_set() or 0 <= self.clock() - self.drain_renewed <= DRAIN_LEASE: return
+                self.drain_started = self.drain_renewed = None
+                self.drain_closed = False
+            try:
+                desired = self._routed(self.config)
+                if desired: self.routes.apply(desired, self.route_url)
+            except (OSError, ValueError):
+                # Another tool may have claimed a profile meanwhile. Keep its settings and show routing as off.
+                value = self.settings.update(lambda c: c.update(routingEnabled=False))
+                with self.lock: self.config = value
+
     @contextmanager
     def request_slot(self, session_id):
         with self.lock:
+            if self.drain_closed: raise AuthError("stopped", "The account service is restarting. Retry shortly.")
             self.inflight += 1
             if session_id:
                 self.sessions[hashlib.sha256(session_id.encode()).hexdigest()[:20]] = self.clock()
@@ -532,9 +574,10 @@ class Runtime:
             except (ValueError, OSError): pass
         def tick():
             while not self.stopping.is_set():
+                self.expire_drain()
                 with self.lock:
                     accounts = copy.deepcopy(self.config["accounts"])
-                    scheduling = self.config["schedulingEnabled"]
+                    scheduling = self.config["schedulingEnabled"] and self.drain_started is None
                     self._decide_locked()
                 for account in accounts:
                     if not account["enabled"]: continue
