@@ -1,13 +1,14 @@
-# Claude Account Panel 0.3.2 preview
+# Claude Account Panel 0.3.3 preview
 
-Automatic return now recognizes early resets, such as a redeemed Claude reset
-voucher. Usage could drop to zero while the provider kept the original reset
-time, leaving a recovered account blocked until that time. A newer reading at or
-below the threshold minus the re-entry margin now clears the block, for both the
-5-hour and 7-day windows.
+Many agents can now run in parallel. Earlier versions relayed only 8 requests at
+once and answered the rest with a retryable 503. The relay now handles 256
+simultaneous requests, accepts larger connection bursts and raises the service's
+descriptor limit to match.
 
-Return still requires a valid login, fresh usage for every applicable window, no
-provider pause and the configured cooldown. Manual selection stays pinned.
+Agents that share a renewed login now wait for one identity check. Previously some
+of them could receive an authentication error when several arrived together.
+
+Provider rate limits still apply to the selected account.
 
 ```sh
 brew update
@@ -20,9 +21,10 @@ when needed.
 
 ## 繁體中文
 
-自動切回現在能辨識提前重置，例如使用 Claude 重置優惠券。先前用量已歸零，但服務端
-仍顯示原本的重設時間時，帳號會一直被擋到那個時間。現在只要較新的用量降到門檻減去
-緩衝（含）以下就會解除封鎖，5 小時與 7 天時段都適用。
+現在可平行執行大量 agent。先前版本同時只能轉送 8 個請求，其餘會收到可重試的 503；
+現在可同時處理 256 個，並能承受大量同時連線，服務的檔案數上限也會一併調高。
 
-切回仍需登入有效、所有適用時段的用量都是新的、沒有服務端暫停，並經過切回冷卻；
-手動指定維持不變。Homebrew 升級後，可重新開啟 App 並依需要啟用轉送與排程。
+登入更新後，共用同一登入的 agent 會等候同一次身分確認；先前多個 agent 同時送出請求
+時，部分可能收到登入錯誤。所選帳號仍受服務端本身的速率限制。
+
+Homebrew 升級後，可重新開啟 App 並依需要啟用轉送與排程。
