@@ -71,7 +71,7 @@ def fetch_profile(token):
     try:
         connection.request("GET", "/api/oauth/profile", headers={
             "Authorization": "Bearer " + token, "anthropic-beta": "oauth-2025-04-20",
-            "Accept": "application/json", "User-Agent": "ClaudeAccountPanel/0.3.3"})
+            "Accept": "application/json", "User-Agent": "ClaudeAccountPanel/0.3.4"})
         response = connection.getresponse()
         body = response.read(1024 * 1024 + 1)
         if response.status in (401, 403):
