@@ -10,7 +10,7 @@ import time
 
 from .runtime import Runtime
 from .storage import StorageConflict, file_lock, private_directory
-from .transport import BoundedServer
+from .transport import RELAY_CAPACITY, BoundedServer, raise_descriptor_limit
 
 
 def data_directory():
@@ -26,10 +26,11 @@ def main(argv=None):
     directory = private_directory(args.data_dir)
     stopping = threading.Event()
     for event in (signal.SIGINT, signal.SIGTERM): signal.signal(event, lambda *_:stopping.set())
+    raise_descriptor_limit()
     with file_lock(directory / "service.lock", blocking=False):
         runtime = Runtime(directory, args.claude_path)
         control = BoundedServer(("127.0.0.1",0),runtime,"control",capacity=8)
-        relay = BoundedServer(("127.0.0.1",0),runtime,"relay",capacity=8)
+        relay = BoundedServer(("127.0.0.1",0),runtime,"relay",capacity=RELAY_CAPACITY)
         for server in (control,relay): threading.Thread(target=server.serve_forever, kwargs={"poll_interval":.1},daemon=True).start()
         try:
             runtime.configure_ports(control.server_port, relay.server_port)

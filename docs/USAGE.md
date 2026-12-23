@@ -83,6 +83,10 @@ the threshold minus the re-entry margin, even if the displayed reset time is
 unchanged. An unavailable rank is skipped; if none
 is eligible, the app reports the block instead of assuming unused capacity.
 
+Up to 256 requests can stream at once across all routed sessions, so many agents
+can run in parallel. Beyond that, new requests receive a retryable 503. Provider
+rate limits still apply to the selected account.
+
 Ranked mode uses fixed priority fallback and automatic return; conflicting
 configuration is rejected together. Manual selection stays pinned until **Auto**
 is selected. Existing streaming replies retain their original account. The
