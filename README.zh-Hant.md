@@ -11,7 +11,7 @@
 [![CI](https://github.com/liangyu-git/claude-account-panel/actions/workflows/ci.yml/badge.svg)](https://github.com/liangyu-git/claude-account-panel/actions/workflows/ci.yml)
 [![macOS 14+](https://img.shields.io/badge/macOS-14%2B-111827?logo=apple&logoColor=white)](#開始使用)
 [![Apple Silicon](https://img.shields.io/badge/Apple-Silicon-555555)](#開始使用)
-[![Preview](https://img.shields.io/badge/version-0.3.1_preview-f59e0b)](#預覽版狀態)
+[![Preview](https://img.shields.io/badge/version-0.3.2_preview-f59e0b)](#預覽版狀態)
 [![MIT License](https://img.shields.io/badge/license-MIT-14b8a6)](LICENSE)
 
 [開始使用](#開始使用) · [English](README.md) · [完整使用指南](docs/USAGE.zh-Hant.md) · [切換規則](docs/RULES.md)
@@ -61,7 +61,7 @@
 brew install --cask liangyu-git/tap/claude-account-panel
 ```
 
-完整名稱的安裝指令會加入公開 tap，並只信任這個 cask。安裝後，從「應用程式」開啟 **Claude Account Panel**，不需要 Xcode 或自行編譯。也可[直接下載 DMG／ZIP](https://github.com/liangyu-git/claude-account-panel/releases/tag/v0.3.1)。此預覽版使用 ad hoc 簽章；首次開啟可能需到「系統設定 → 隱私權與安全性 → 強制打開」允許後，才能使用 App 與命令列。
+完整名稱的安裝指令會加入公開 tap，並只信任這個 cask。安裝後，從「應用程式」開啟 **Claude Account Panel**，不需要 Xcode 或自行編譯。也可[直接下載 DMG／ZIP](https://github.com/liangyu-git/claude-account-panel/releases/tag/v0.3.2)。此預覽版使用 ad hoc 簽章；首次開啟可能需到「系統設定 → 隱私權與安全性 → 強制打開」允許後，才能使用 App 與命令列。
 
 1. **跟著首次設定。** 先確認找到的本機設定目錄，再選擇是否匯入；登入與對話檔案保留原位。也可加入其他目錄，或透過官方 Claude Code 建立獨立登入。
 2. **選擇參與的 session。** 按「設定轉送…」，勾選要接管的目錄，確認目的帳號與組織，再啟用共用轉送。
@@ -118,7 +118,7 @@ claude-account disable
 
 ## 預覽版狀態
 
-**0.3.1 為早期預覽版**，已提供 Homebrew 安裝及版本化 DMG／ZIP 下載。App 使用 ad hoc 簽章，**尚未 Apple 公證**；若第一次開啟被 macOS 擋住，可到「系統設定 → 隱私權與安全性 → 強制打開」允許這個 App。
+**0.3.2 為早期預覽版**，已提供 Homebrew 安裝及版本化 DMG／ZIP 下載。App 使用 ad hoc 簽章，**尚未 Apple 公證**；若第一次開啟被 macOS 擋住，可到「系統設定 → 隱私權與安全性 → 強制打開」允許這個 App。
 
 預設每 120 秒向服務端查詢用量，模型回覆標頭可提早更新；面板每 3 秒讀取本機快取，並非服務端秒級推播。OAuth 用量與身分端點未來可能變更。
 
