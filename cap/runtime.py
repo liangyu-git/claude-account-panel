@@ -73,7 +73,7 @@ def fetch_usage(token):
     connection = http.client.HTTPSConnection("api.anthropic.com", timeout=20)
     try:
         connection.request("GET", "/api/oauth/usage", headers={"Authorization": "Bearer " + token,
-            "anthropic-beta": "oauth-2025-04-20", "Accept": "application/json", "User-Agent": "ClaudeAccountPanel/0.3.5"})
+            "anthropic-beta": "oauth-2025-04-20", "Accept": "application/json", "User-Agent": "ClaudeAccountPanel/0.3.6"})
         response = connection.getresponse()
         body = response.read(1024 * 1024 + 1)
         if len(body) > 1024 * 1024: raise ValueError("Oversized usage response.")
