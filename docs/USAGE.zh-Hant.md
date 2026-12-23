@@ -118,7 +118,9 @@ claude-account uninstall
 
 私人狀態放在 `~/Library/Application Support/ClaudeAccountPanel/`，目錄權限 0700，檔案 0600。新建帳號目錄放在 `~/.claude-account-panel/profiles/`，與 App 資料目錄分開；既有目錄保留原位置。
 
-`disable` 還原本工具持有的轉送設定，繼續監控。`uninstall` 停止本工具的 LaunchAgent、還原轉送並停用排程；Homebrew 移除 App 前也會執行。手動／DMG 安裝時，請先執行 uninstall 再刪除 App。登入、對話、其他設定及私人還原紀錄均保留。其他工具後來改動的 gateway 不會被覆蓋；還原失敗會阻擋清除，請保留資料並重試。服務關閉最多等待串流 15 秒，之後關閉剩餘連線，不會重送中斷的回覆。
+`disable` 還原本工具持有的轉送設定，繼續監控。`uninstall` 停止本工具的 LaunchAgent、還原轉送並停用排程；Homebrew 移除或升級 App 前也會執行（見下段）。手動／DMG 安裝時，請先執行 uninstall 再刪除 App。登入、對話、其他設定及私人還原紀錄均保留。其他工具後來改動的 gateway 不會被覆蓋；還原失敗會阻擋清除，請保留資料並重試。服務關閉最多等待串流 15 秒，之後關閉剩餘連線，不會重送中斷的回覆。
+
+執行 `brew upgrade` 後，只要在 24 小時內開啟面板，共用切換與喚醒排程會恢復成升級前的狀態，只恢復一次。原本開著的面板通常會由 Homebrew 重新開啟；若沒有，或 macOS 要求先允許，請自行開啟。Homebrew 的升級與移除使用同一個步驟，因此 `brew uninstall` 後 24 小時內重新安裝並開啟也會恢復；自行執行 `claude-account uninstall` 則不會。若設定目錄已由其他 gateway 接管，會保留對方設定並維持停用。從 0.3.3 或更早版本升級時，仍需手動開啟一次。
 
 私人原型使用另一個帶空格的資料目錄 `Claude Account Panel` 與不同工作標籤；這個預覽版不會遷移、覆蓋或停止原型。匯入相同目錄前請先停用原型的轉送，預覽版會拒絕衝突的 gateway。開發時可使用隔離的虛構帳號與原型並行。
 

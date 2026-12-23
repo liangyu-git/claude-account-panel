@@ -7,14 +7,14 @@ in the README.
 
 | Evidence | Scope |
 | --- | --- |
-| Python unittest suite | 134 tests: config/revisions, usage/backoff, rules, storage/rollback, DST/claims, delegated auth, runtime, lifecycle, real loopback transport, isolated service process, profile discovery, onboarding and terminal integration. |
+| Python unittest suite | 141 tests: config/revisions, usage/backoff, rules, storage/rollback, DST/claims, delegated auth, runtime, lifecycle, real loopback transport, isolated service process, profile discovery, onboarding and terminal integration. |
 | First run and terminal integration | Read-only suggestions never open credential files; import leaves source files in place; setup progress and completion persist. Real subprocesses verify original command/stdin/cwd/ANSI/model/context/cost preservation, blank output, optional creation, ownership conflicts, local switching, stale heartbeat, three-second timeout, corrupt-record retention, combined config/route/status-line rollback and uninstall restoration. |
 | Seeded account simulation | 24,000 transitions across 20 accounts, including quota, auth/provider failure and switching states. |
 | Ranked return | Fresh-reset 3→2→1 recovery, strict rank independent of legacy preference, cooldown/emergency, stale/disabled/invalid/provider-paused ranks, manual pins, conflicting settings, and 1,000 seeded order/eligibility scenarios across 20 accounts. Atomic complete-list saves, stale revisions, malformed/conflicting edits and append-after-removal are covered. |
 | Native account ordering | Actual NSItemProvider own-process payload round trip, session nonce validation, missing/removed targets, bounded payload, stable-ID movement and 1,000 moves across 100 IDs. This does not establish a real mouse drag or VoiceOver walkthrough. |
 | Concurrent settings | 120 serialized store writes and 150 racing manual selection updates with monotonic revisions. |
 | Streaming/control | Concurrent pinned streams, available separate control capacity, 100 simultaneous streams with responsive controls, one shared identity check for a renewed login, definite 401/429 failover, no partial replay, malformed chunk/gzip/Host/Origin/auth rejection. |
-| Process/lifecycle | Fake CLI timeout/group cleanup, paused repeated auth failure, manual/scheduled wakeup overlap, literal prompt arguments, restore-before-uninstall and failed-restore retention. |
+| Process/lifecycle | Fake CLI timeout/group cleanup, paused repeated auth failure, manual/scheduled wakeup overlap, literal prompt arguments, restore-before-uninstall, failed-restore retention, and one-time restoration of switching/wakeups after an upgrade, including manual, expired, damaged and repeated cases. Homebrew itself is not exercised by these tests. |
 | Packaged lifecycle smoke | Actual bundled Python helper started an empty LaunchAgent service, authenticated state read succeeded, uninstall removed the job, and only the test-created empty state was cleaned. Zero imported profiles/model requests; the working prototype was untouched. |
 | Published Homebrew lifecycle | v0.1.0 downloaded anonymously with matching SHA256; the cask exactly matched the release asset. Actual `brew install --cask --appdir=<isolated test directory>` and `brew uninstall --cask` succeeded. Bundled Python helper reported 0.1.0; installed ARM64 app signature remained valid. Authenticated service state succeeded with `/usr/bin/false` as the Claude executable. Uninstall restored an owned synthetic route, retained synthetic conversation/settings and recovery records, disabled scheduling and removed public jobs/app/CLI link. Only test-created state was cleaned. |
 | Published 0.2 Homebrew lifecycle | After explicitly removing this test cask’s trust, a fully qualified install automatically trusted only the named cask and installed 0.2.0 in an isolated app directory. Verified ARM64/signature/quarantine, installed Python helper/version, synthetic status-line delegation, authenticated service state and actual cask uninstall. Original statusLine/route/history were restored, scheduler/jobs/app/CLI removed, real user settings unchanged, and only synthetic test state cleaned. No model requests. |
@@ -54,7 +54,7 @@ window and content frames matched within the selected screen's usable bounds.
 ## 繁體中文
 
 本機使用 Apple Silicon、macOS 26.0.1 與 Homebrew Python 3.13.18 驗證。
-134 個 Python 測試涵蓋設定、規則、失效／限流、多帳號、串流、程序、排程及還原，
+141 個 Python 測試涵蓋設定、規則、失效／限流、多帳號、串流、程序、排程及還原，
 並加入首次設定、只讀 profile 偵測、原始狀態列委派、空白輸出、第三方變更保留、
 逾時與設定／連線／狀態列一起還原；
 另有 20 帳號共 24,000 次狀態轉換、427 個螢幕定位斷言與 Swift／Python 資料契約。

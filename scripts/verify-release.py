@@ -43,7 +43,7 @@ def main():
         assert 'Claude Account Panel.app/Contents/Resources/cap/runtime.py' in package.namelist()
     cask=(dist/'claude-account-panel.rb').read_text()
     assert f'version "{version}"' in cask and f'sha256 "{sha(image)}"' in cask
-    assert 'python@3.13' in cask and 'panelctl.py' in cask and '"uninstall"' in cask
+    assert 'python@3.13' in cask and 'panelctl.py' in cask and '"uninstall"' in cask and '"--resume-on-reopen"' in cask
     run('/usr/bin/ruby','-c',str(dist/'claude-account-panel.rb'))
     run('/usr/bin/hdiutil','verify',str(image))
     with tempfile.TemporaryDirectory(prefix='cap-verify-') as d:
