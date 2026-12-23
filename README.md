@@ -121,7 +121,7 @@ Read the [architecture and security notes](docs/ARCHITECTURE.md) for the trust b
 
 Usage polling defaults to 120 seconds; response headers can update quota sooner, and the panel reads the local cache every 3 seconds. This is not a provider push feed. OAuth usage/profile endpoints may change.
 
-The local suite has **132 tests**, including **24,000 seeded transitions across 20 accounts** and **1,000 ranked reorder/eligibility scenarios**, plus **427 display-placement assertions**, **40 native popover surface assertions**, and real-window checks for cold opens, loaded content and the production view tree (226 assertions across two local displays). Package checks cover signatures, checksums, cask syntax, and the mounted DMG contents. Independent visual and static UX reviews are documented. A clean-machine Homebrew install, real-model round trip and interactive accessibility walkthrough remain release-candidate checks. [Verification details →](docs/VERIFICATION.md)
+The local suite has **134 tests**, including **24,000 seeded transitions across 20 accounts** and **1,000 ranked reorder/eligibility scenarios**, plus **427 display-placement assertions**, **40 native popover surface assertions**, and real-window checks for cold opens, loaded content and the production view tree (226 assertions across two local displays). Package checks cover signatures, checksums, cask syntax, and the mounted DMG contents. Independent visual and static UX reviews are documented. A clean-machine Homebrew install, real-model round trip and interactive accessibility walkthrough remain release-candidate checks. [Verification details →](docs/VERIFICATION.md)
 
 ## Build, test, contribute
 

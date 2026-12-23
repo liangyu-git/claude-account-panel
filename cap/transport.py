@@ -7,6 +7,7 @@ import http.client
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 import re
+import resource
 import socket
 from socketserver import TCPServer
 import threading
@@ -18,6 +19,9 @@ from .auth import AuthError, fetch_profile
 from .config_store import RevisionConflict
 from .configuration import ConfigurationError
 
+# Many local agents can stream at once. The bound only guards against runaway local clients.
+RELAY_CAPACITY = 256
+VERIFY_WAIT = 30
 MAX_BODY = 32 * 1024 * 1024
 MAX_DECODED = 64 * 1024 * 1024
 HOP = {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailer", "transfer-encoding", "upgrade", "host", "content-length"}
@@ -66,8 +70,18 @@ def upstream_headers(incoming, session, source):
     return result
 
 
+def raise_descriptor_limit(wanted=4096):
+    """launchd starts jobs with 256 descriptors; each relayed stream needs two."""
+    soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+    target = wanted if hard == resource.RLIM_INFINITY else min(wanted, hard)
+    if soft != resource.RLIM_INFINITY and soft < target:
+        resource.setrlimit(resource.RLIMIT_NOFILE, (target, hard))
+    return resource.getrlimit(resource.RLIMIT_NOFILE)[0]
+
+
 class BoundedServer(HTTPServer):
     allow_reuse_address = True
+    request_queue_size = 128  # The inherited backlog of 5 drops bursts of new agents.
 
     def __init__(self, address, runtime, role, capacity=8, upstream_factory=None, source_verifier=fetch_profile):
         self.runtime, self.role = runtime, role
@@ -118,6 +132,13 @@ class BoundedServer(HTTPServer):
             try: client.shutdown(socket.SHUT_RDWR)
             except OSError: pass
 
+    def _source_verified(self, key):
+        with self.verify_lock:
+            self.verified_sources = {k:v for k,v in self.verified_sources.items() if v > time.monotonic()}
+            if key in self.verified_sources: return True
+            if len(self.verified_sources) >= 128: raise AuthError("source-busy", "Too many login changes; retry shortly.")
+            return False
+
     def source_login(self, account_id, authorization):
         if not authorization.startswith("Bearer ") or not 24 <= len(authorization) <= 16384:
             raise AuthError("subscription-required", "Only verified Claude subscription sessions can use shared routing.")
@@ -125,12 +146,11 @@ class BoundedServer(HTTPServer):
         token = authorization[7:]
         if hmac.compare_digest(token, source.token): return source
         key = hashlib.sha256((source.principal + "\0" + token).encode()).hexdigest()
-        with self.verify_lock:
-            self.verified_sources = {k:v for k,v in self.verified_sources.items() if v > time.monotonic()}
-            if key in self.verified_sources: return source
-            if len(self.verified_sources) >= 128: raise AuthError("source-busy", "Too many login changes; retry shortly.")
-        if not self.verify_capacity.acquire(False): raise AuthError("source-busy", "Login verification is busy; retry shortly.")
+        if self._source_verified(key): return source
+        # Agents sharing a renewed login arrive together. Wait for the lookup in progress and reuse it.
+        if not self.verify_capacity.acquire(timeout=VERIFY_WAIT): raise AuthError("source-busy", "Login verification is busy; retry shortly.")
         try:
+            if self._source_verified(key): return source
             profile = self.source_verifier(token)
             account, organization = profile.get("account") or {}, profile.get("organization") or {}
             account_uuid = account.get("uuid") or profile.get("account_uuid") or profile.get("accountUuid")

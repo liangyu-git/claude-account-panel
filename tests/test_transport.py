@@ -9,7 +9,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-from cap.transport import BoundedServer, MAX_DECODED, RequestError, decode_body
+from cap.transport import BoundedServer, MAX_DECODED, RELAY_CAPACITY, RequestError, decode_body, raise_descriptor_limit
 from tests.test_runtime import RuntimeFixture
 
 
@@ -35,7 +35,7 @@ class Upstream(BaseHTTPRequestHandler):
         self.wfile.write(b"data: last\n\n"); self.wfile.flush()
 
 
-class TransportTests(RuntimeFixture):
+class TransportFixture(RuntimeFixture):
     def setUp(self):
         super().setUp()
         self.upstream = ThreadingHTTPServer(("127.0.0.1",0),Upstream)
@@ -78,6 +78,8 @@ class TransportTests(RuntimeFixture):
         if stream: return client,response
         data=response.read(); status=response.status; client.close(); return status,data
 
+
+class TransportTests(TransportFixture):
     def test_control_rejects_host_origin_and_wrong_capabilities(self):
         with patch("socket.getfqdn",side_effect=AssertionError("Loopback startup must not resolve a hostname")):
             local=BoundedServer(("127.0.0.1",0),self.runtime,"control",capacity=1)
@@ -179,3 +181,62 @@ class TransportTests(RuntimeFixture):
         with self.assertRaises(RequestError): decode_body(gzip.compress(b"x"*(MAX_DECODED+1)),"gzip")
         with self.assertRaises(RequestError): decode_body(gzip.compress(b"{}")+gzip.compress(b"{}"),"gzip")
         with self.assertRaises(RequestError): decode_body(b"bad","gzip")
+
+
+class ManyAgentsTests(TransportFixture):
+    AGENTS = 100
+
+    def setUp(self):
+        self.assertGreaterEqual(raise_descriptor_limit(), 1024)
+        with patch.object(ThreadingHTTPServer, "request_queue_size", 128): super().setUp()
+        self.lookups = 0
+        self.many = BoundedServer(("127.0.0.1",0),self.runtime,"relay",capacity=RELAY_CAPACITY,
+            upstream_factory=lambda:http.client.HTTPConnection("127.0.0.1",self.upstream.server_port,timeout=30),source_verifier=self.verify)
+        threading.Thread(target=self.many.serve_forever,kwargs={"poll_interval":.02},daemon=True).start()
+
+    def tearDown(self):
+        self.upstream.release.set(); self.many.shutdown(); self.many.server_close()
+        super().tearDown()
+
+    def verify(self, token):
+        self.lookups += 1
+        time.sleep(.1)
+        return {"account":{"uuid":"personal-uuid"},"organization":{"uuid":self.runtime.acquire("personal").organization_uuid}}
+
+    def burst(self, token, on_first=lambda:None):
+        barrier = threading.Barrier(self.AGENTS)
+        def agent(index):
+            client = http.client.HTTPConnection("127.0.0.1",self.many.server_port,timeout=30)
+            try:
+                barrier.wait(10)
+                client.request("POST","/relay/"+self.runtime.config["relayToken"]+"/personal/v1/messages",body=json.dumps({"model":"synthetic","messages":[]}).encode(),
+                    headers={"Authorization":"Bearer "+token,"Content-Type":"application/json","x-claude-code-session-id":"agent-"+str(index)})
+                response = client.getresponse()
+                if response.status != 200: return response.status, response.read()
+                data = response.read(len(b"data: first\n\n")); on_first()
+                return 200, data + response.read()
+            finally: client.close()
+        with concurrent.futures.ThreadPoolExecutor(self.AGENTS) as pool: return list(pool.map(agent,range(self.AGENTS)))
+
+    def test_one_hundred_simultaneous_streams_complete_and_controls_stay_responsive(self):
+        streaming, lock, seen = threading.Event(), threading.Lock(), []
+        self.upstream.hold = True
+        def first():
+            with lock:
+                seen.append(1)
+                if len(seen) == self.AGENTS: streaming.set()
+        with concurrent.futures.ThreadPoolExecutor(1) as runner:
+            pending = runner.submit(self.burst,self.runtime.acquire("personal").token,first)
+            open_together = streaming.wait(4)
+            started = time.monotonic(); code, state = self.control_request(); elapsed = time.monotonic()-started
+            self.upstream.release.set()
+            results = pending.result(30)
+        self.assertEqual({r[0] for r in results},{200})
+        self.assertTrue(all(r[1] == b"data: first\n\ndata: last\n\n" for r in results))
+        self.assertTrue(open_together); self.assertEqual(state["inflight"],self.AGENTS)
+        self.assertEqual(code,200); self.assertLess(elapsed,1.5)
+
+    def test_agents_with_a_renewed_login_share_one_verification_instead_of_failing(self):
+        results = self.burst("renewed-synthetic-token-value-long-enough")
+        self.assertEqual({r[0] for r in results},{200})
+        self.assertLessEqual(self.lookups,2)
