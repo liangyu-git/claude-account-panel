@@ -1,3 +1,12 @@
+# Unreleased
+
+Automatic return now recognizes early resets, such as a redeemed Claude reset
+voucher. A newer reading at or below the threshold minus the re-entry margin
+clears the block even when the provider keeps the original reset time.
+
+自動切回現在能辨識提前重置（例如使用 Claude 重置優惠券）：較新的用量降到門檻
+減去緩衝（含）以下即解除封鎖，即使服務端顯示的重設時間沒有改變。
+
 # Claude Account Panel 0.3.1 preview
 
 Wakeup schedules accept `9:00`, `09:00` and full-width `９：００`. Paste several

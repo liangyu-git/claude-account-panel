@@ -10,7 +10,7 @@ Rules are validated together before any settings are saved. There is no executab
 | 4 | Manual mode | Pins the selected enabled account and overrides local soft thresholds. No automatic account failover. |
 | 5 | Thresholds | Any applicable fresh window at or above its threshold blocks automatic selection. Account overrides replace global values. |
 | 6 | Reset proof | A known reset deadline must pass, followed by a fresh observation in the new period or an explicit idle window. |
-| 7 | Missing reset | A newer reading must fall below threshold minus the re-entry margin. |
+| 7 | Early or missing reset | Before the deadline, or without one, a newer fresh reading at or below threshold minus the re-entry margin also proves a reset. This covers provider reset vouchers, which clear usage but can keep the original deadline. |
 | 8 | Missing usage | Never counts as spare capacity. The current verified account can be held or paused, according to preference. |
 | 9 | Automatic return | Default: return to the eligible preferred account. Ranked mode: return to the first eligible higher rank. Both require automatic return and elapsed cooldown. |
 | 10 | Fallback | After checking automatic return, keep a healthy current account; otherwise use fixed rank in ranked mode, or priority/headroom in preferred mode. Emergency failover ignores return cooldown. |
@@ -62,7 +62,8 @@ threshold, profile overrides, or provider-enforced limits.
 
 優先序依次為：目錄同意接管 → 訂閱身分驗證 → 服務端限制 → 手動指定 → 個別／全域門檻 → 重設確認 → 未知用量策略 → 優先帳號切回冷卻 → 遞補排序。
 
-手動指定只覆寫本機門檻，不會略過服務端限制或無效登入。已知重設時間必須經過，且取得新時段或明確尚未啟動的有效用量，才算可重新使用；未知用量不當成零。無重設時間時，需要較新的讀值低於門檻減去緩衝。提高門檻可以明確放寬原本的本機封鎖。
+手動指定只覆寫本機門檻，不會略過服務端限制或無效登入。已知重設時間必須經過，且取得新時段或明確尚未啟動的有效用量，才算可重新使用；未知用量不當成零。若使用重置優惠券提前重置，或沒有重設時間，較新的有效讀值
+降到門檻減去緩衝（含）以下也算確認重設，不必等到原定時間。提高門檻可以明確放寬原本的本機封鎖。
 
 同帳號、同組織的多個登入目錄共用額度與服務端暫停，採用已啟用別名中較保守的門檻。預設策略維持正常帳號，允許回到優先帳號；順位模式則允許任何較前順位恢復後切回。緊急備援不等待切回冷卻。進行中請求固定原帳號，部分串流、模糊斷線或逾時不重送；只有回覆任何位元組前的明確 401／429，才允許有限次自動備援。
 

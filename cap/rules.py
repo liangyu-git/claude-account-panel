@@ -95,12 +95,14 @@ def block_cleared(block, window, config, account, name, now):
         return False
     if threshold(config, account, name) > block.get("threshold", threshold(config, account, name)):
         return True  # An explicit increase of the user's soft threshold takes effect immediately.
+    # Usage only rises within a period, so a newer clear drop proves a reset. Provider reset
+    # vouchers zero usage early while still advertising the original deadline.
+    if window["observedAt"] > block.get("observedAt", 0) and window["usedPercentage"] <= threshold(config, account, name) - config.get("hysteresisPoints", 5):
+        return True
     until = block.get("until")
-    if until is not None:
-        if now < until or window["observedAt"] < until:
-            return False
-        return bool(window.get("notStarted") or (window.get("resetsAt") and window["resetsAt"] > until))
-    return window["observedAt"] > block.get("observedAt", 0) and window["usedPercentage"] <= threshold(config, account, name) - config.get("hysteresisPoints", 5)
+    if until is None or now < until or window["observedAt"] < until:
+        return False
+    return bool(window.get("notStarted") or (window.get("resetsAt") and window["resetsAt"] > until))
 
 
 def account_status(config, account, snapshot, usage, state, now):

@@ -77,7 +77,10 @@ In automatic mode, if rank 3 is active and rank 2 recovers at 17:00, it returns
 to rank 2; when rank 1 recovers at 20:00, it returns to rank 1. The time alone is
 not enough: login and fresh quota must confirm availability for every applicable
 window, with no provider pause. Polling/backoff and the return cooldown can delay
-selection past the displayed reset time. An unavailable rank is skipped; if none
+selection past the displayed reset time. If you redeem a Claude reset voucher,
+the account becomes eligible as soon as a newer reading shows usage at or below
+the threshold minus the re-entry margin, even if the displayed reset time is
+unchanged. An unavailable rank is skipped; if none
 is eligible, the app reports the block instead of assuming unused capacity.
 
 Ranked mode uses fixed priority fallback and automatic return; conflicting
