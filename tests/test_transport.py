@@ -102,6 +102,12 @@ class TransportTests(TransportFixture):
         self.assertEqual(self.model(headers={"Authorization":"Bearer mismatching-token-value-long-enough"})[0],401)
         self.assertEqual(self.upstream.calls,[])
 
+    def test_request_moves_to_an_account_read_a_few_minutes_ago(self):
+        self.now += 400
+        prefix = "anthropic-ratelimit-unified-"
+        self.runtime.ingest_headers("personal", {prefix+"5h-utilization": ".99", prefix+"5h-reset": "2000", prefix+"7d-utilization": ".2", prefix+"7d-reset": "9000"})
+        self.assertEqual(self.model()[0], 200); self.assertEqual(self.runtime.rule_state.active_account, "work")
+
     def test_temporary_login_states_ask_for_a_retry_instead_of_a_new_login(self):
         from cap.auth import AuthError
         token=self.runtime.acquire("personal").token

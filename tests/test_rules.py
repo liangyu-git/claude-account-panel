@@ -125,6 +125,57 @@ class RoutingTests(unittest.TestCase):
         self.now = 1101
         self.assertEqual(self.decision().account_id, "personal")
 
+    def recover(self):
+        """Personal reaches its limit, then a reading after the reset proves it is available again."""
+        self.snapshots["personal"] = snapshot(90)
+        apply_decision(self.state, self.decision(), self.now)
+        self.assertEqual(self.state.active_account, "work")
+        self.now = 2001
+        self.snapshots = {a["id"]: snapshot(now=self.now, reset=9000) for a in self.config["accounts"]}
+        self.snapshots["personal"] = snapshot(0, now=self.now, reset=None)
+        apply_decision(self.state, self.decision(), self.now)
+        self.assertEqual(self.state.active_account, "personal")
+
+    def test_recovered_idle_account_is_kept_when_its_reading_goes_stale(self):
+        self.recover()
+        for self.now in range(2010, 6000, 10):
+            for name in ("work", "research"): self.snapshots[name] = snapshot(now=self.now, reset=9000)
+            decision = self.decision()
+            self.assertEqual((decision.account_id, decision.blocked), ("personal", False), self.now)
+
+    def test_unproven_reset_stays_blocked_even_after_its_deadline(self):
+        self.snapshots["personal"] = snapshot(90)
+        apply_decision(self.state, self.decision(), self.now)
+        for self.now in (1500, 2001, 3000):
+            for name in ("work", "research"): self.snapshots[name] = snapshot(now=self.now, reset=9000)
+            self.assertEqual(self.decision().account_id, "work")
+        self.assertIn("five_hour", self.state.blocks["profile:personal"])
+
+    def test_new_breach_after_an_early_reset_waits_for_the_new_deadline(self):
+        self.snapshots["personal"] = snapshot(90, reset=2000); self.decision()
+        self.now = 1100; self.snapshots["personal"] = snapshot(0, now=1100, reset=2000); self.decision()
+        self.assertEqual(self.state.blocks["profile:personal"], {})
+        self.now = 1200; self.snapshots["personal"] = snapshot(95, now=1200, reset=6000); self.decision()
+        self.assertEqual(self.state.blocks["profile:personal"]["five_hour"]["until"], 6000)
+
+    def test_recent_reading_is_enough_when_the_alternative_is_refusing(self):
+        self.snapshots["personal"] = snapshot(95, now=2000, reset=9000); self.now = 2000
+        for name in ("work", "research"): self.snapshots[name] = snapshot(20, now=1400, reset=9000)
+        self.assertEqual((self.decision().account_id, self.decision().blocked), ("work", False))
+        self.snapshots["research"] = snapshot(20, now=2000, reset=9000)
+        self.assertEqual(self.decision().account_id, "research")  # A fresh reading still comes first.
+
+    def test_old_full_missing_or_paused_readings_are_not_spare_quota(self):
+        for label, change in (("old", lambda s: s.update(snapshot(20, now=100, reset=9000))), ("full", lambda s: s.update(snapshot(92, now=1400, reset=9000))),
+                              ("missing", lambda s: s["usage"].pop("seven_day")), ("login", lambda s: s.update(authStatus="login-required"))):
+            with self.subTest(label):
+                self.setUp(); self.now = 2000; self.snapshots["personal"] = snapshot(95, now=2000, reset=9000)
+                for name in ("work", "research"): self.snapshots[name] = snapshot(20, now=1400, reset=9000); change(self.snapshots[name])
+                self.assertTrue(self.decision().blocked)
+        self.setUp(); self.now = 2000; self.config["unknownUsagePolicy"] = "pause"
+        self.snapshots["personal"] = snapshot(95, now=2000, reset=9000)
+        self.assertTrue(self.decision().blocked)
+
     def test_seeded_many_account_failure_and_switch_simulation(self):
         # Every seed exercises 20 profiles with quota changes, stale windows, outages, and revocations.
         total = 0

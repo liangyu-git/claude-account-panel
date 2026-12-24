@@ -21,12 +21,16 @@ from .statusline import StatusLines
 from .rules import RuleState, account_status, apply_decision, combined_usage, decide, effective_account, observe, principal_key
 from .scheduling import WakeupClaims, due_slot
 from .storage import SettingsRoutes, StorageConflict, atomic_json, private_directory, read_json
-from .usage import header_observations, merge_observations, normalize_usage, query_backoff, retry_after_seconds, window_state
+from .usage import header_observations, merge_observations, next_query, normalize_usage, query_backoff, query_spacing, MAX_SPACING, retry_after_seconds, window_state
 
 
 # A drain lets current replies finish before an upgrade stops the service.
 DRAIN_LEASE = 15  # An abandoned upgrade stops renewing, and routing returns by itself.
 DRAIN_CLOSE_AFTER = 480  # Refuse new requests late in the wait; clients retry for a few minutes.
+
+
+# After a restart, keep the selected account while its known login is confirmed again.
+LOGIN_GRACE = 30
 
 
 class JobPool:
@@ -102,8 +106,9 @@ class Runtime:
         self.rule_state = RuleState.from_dict(persisted.get("rules", {}))
         self.bindings = persisted.get("bindings", {})
         self.snapshots = persisted.get("snapshots", {})
-        for snapshot in self.snapshots.values():
+        for account_id, snapshot in self.snapshots.items():
             snapshot.update(authStatus=snapshot.get("authCode") or "unknown", wakeupRunning=False, loginRunning=False, queryRunning=False)
+            if account_id in self.bindings and not snapshot.get("authCode"): snapshot["verifyUntil"] = clock() + LOGIN_GRACE
         self.events = read_json(self.directory / "events.json", [])[-100:]
         self.generations = {a["id"]: 0 for a in self.config["accounts"]}
         self.jobs = JobPool(4, 12)
@@ -131,7 +136,7 @@ class Runtime:
         for account in self.config["accounts"]:
             raw = self.snapshots.get(account["id"], {})
             safe[account["id"]] = {key: copy.deepcopy(raw[key]) for key in (
-                "usage", "lastUsageAt", "nextFetchAt", "queryFailures", "queryStatus", "lastWakeup", "authCode") if key in raw}
+                "usage", "lastUsageAt", "nextFetchAt", "queryFailures", "queryStatus", "querySpacing", "limitedAt", "lastWakeup", "authCode") if key in raw}
         atomic_json(self.directory / "runtime-state.json", {"rules": self.rule_state.as_dict(), "bindings": self.bindings, "snapshots": safe})
 
     def _event_locked(self, kind, message, account_id=None):
@@ -191,6 +196,7 @@ class Runtime:
                     snapshot = self.snapshots.setdefault(account_id, {})
                     changed = snapshot.get("authCode") != error.code
                     snapshot.update(authStatus=error.code, authCode=error.code, authError=str(error))
+                    if error.code not in ("sync-busy", "profile-unavailable", "profile-cooldown"): snapshot.pop("verifyUntil", None)
                     if changed: self._event_locked("auth", error.code, account_id)
                     self._decide_locked()
                     self._persist_locked()
@@ -368,8 +374,9 @@ class Runtime:
                 if not self._current_locked(account, generation): return
                 snapshot = self.snapshots.setdefault(account_id, {})
                 if status == 200:
-                    snapshot.update(usage=merge_observations(snapshot.get("usage", {}), observations), lastUsageAt=started,
-                                    nextFetchAt=self.clock() + self.config["pollSeconds"], queryFailures=0, queryStatus="current", usageError=None)
+                    usage, now, poll = merge_observations(snapshot.get("usage", {}), observations), self.clock(), self.config["pollSeconds"]
+                    snapshot.update(usage=usage, lastUsageAt=started,
+                                    nextFetchAt=next_query(usage, query_spacing(snapshot, poll, now), poll, now), queryFailures=0, queryStatus="current", usageError=None)
                 elif status == 401:
                     self.broker.invalidate(account_id, pause=True)
                     snapshot.update(authStatus="login-required", authCode="login-required", queryStatus="login-required",
@@ -377,6 +384,9 @@ class Runtime:
                 else:
                     failures = snapshot.get("queryFailures", 0) + 1
                     delay = query_backoff(headers, failures, self.config["pollSeconds"], self.clock())
+                    if status == 429:
+                        spacing = query_spacing(snapshot, self.config["pollSeconds"], self.clock())
+                        snapshot.update(querySpacing=max(spacing, min(MAX_SPACING, spacing * 2)), limitedAt=self.clock())
                     snapshot.update(queryFailures=failures, queryStatus="query-cooldown" if status == 429 else "query-unavailable",
                                     usageError="Usage lookup is temporarily rate limited." if status == 429 else "Usage lookup is temporarily unavailable.",
                                     nextFetchAt=self.clock() + delay)

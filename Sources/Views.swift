@@ -303,7 +303,7 @@ struct PanelView: View {
                         }
                         Button(p.text("Add another account…", "新增其他帳號…")) { adding = true }.buttonStyle(.borderless)
                         if state.accounts.count == 1 { Text(p.text("Add a second account to use automatic fallback. You can monitor this account on its own.", "加入第二個帳號後才能自動遞補；目前可單獨監控此帳號。")).font(.callout).foregroundStyle(.secondary) }
-                        Text(p.text("Usage polling: every \(state.pollSeconds)s; response headers update sooner. Unknown usage is never spare quota.", "每 \(state.pollSeconds) 秒查詢用量，模型回覆標頭可提早更新。未知用量不視為可用額度。"))
+                        Text(p.text("Usage is checked every \(state.pollSeconds / 60) min, slower after a rate limit; response headers update sooner.", "每 \(state.pollSeconds / 60) 分鐘查詢用量，被限流後會自動放慢；模型回覆標頭可提早更新。"))
                             .font(.system(size: 10)).foregroundStyle(.secondary)
                     }
                 }.padding(.horizontal, 18).padding(.bottom, 16)

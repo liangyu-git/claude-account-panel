@@ -2,7 +2,10 @@
 from dataclasses import dataclass, field
 import copy
 
-from .usage import BASE_WINDOWS, MODEL_WINDOWS, merge_observations, window_state
+from .usage import BASE_WINDOWS, MODEL_WINDOWS, finite_number, merge_observations, window_state
+
+# Lookups are rate limited, so a spare account's last reading is often a few minutes old.
+RECENT_SECONDS = 1800
 
 
 def threshold(config, account, key):
@@ -72,6 +75,10 @@ def observe(config, snapshots, state, now):
         snapshot = snapshots.get(account["id"], {})
         key = principal_key(account["id"], snapshot)
         usage = grouped.get(key, {})
+        # Forget a block once a reading proves it over. Otherwise it returns as soon as that
+        # reading goes stale, and an idle account switches away and back on every lookup.
+        for name, block in list(state.blocks.get(key, {}).items()):
+            if block_cleared(block, usage.get(name), config, account, name, now): del state.blocks[key][name]
         for name in applicable_windows(config, usage):
             window = usage.get(name)
             if window_state(window, config, now) != "fresh" or window["usedPercentage"] < threshold(config, account, name):
@@ -129,6 +136,21 @@ def account_status(config, account, snapshot, usage, state, now):
     return "usage-unknown" if unknown else "ready"
 
 
+def recently_available(config, account, usage, now):
+    """The last reading left room in every window. A passed reset can only have added quota."""
+    for name in applicable_windows(config, usage):
+        window = usage.get(name) or {}
+        used, observed = window.get("usedPercentage"), window.get("observedAt")
+        if not finite_number(used) or not finite_number(observed): return False
+        if not -5 <= now - observed <= RECENT_SECONDS or not 0 <= used < threshold(config, account, name): return False
+    return True
+
+
+def login_pending(snapshot, now):
+    """The service just started and is still confirming a login it had verified before."""
+    return snapshot.get("authStatus") != "ready" and now < snapshot.get("verifyUntil", 0)
+
+
 def decide(config, snapshots, state, now, excluded_profiles=(), excluded_principals=()):
     accounts = {account["id"]: account for account in config["accounts"]}
     current = state.active_account or config.get("activeAccount") or config.get("preferredAccount", "")
@@ -139,7 +161,7 @@ def decide(config, snapshots, state, now, excluded_profiles=(), excluded_princip
         pinned = config.get("activeAccount", "")
         account = accounts.get(pinned)
         snapshot = snapshots.get(pinned, {})
-        if account is None or not account["enabled"] or snapshot.get("authStatus") != "ready":
+        if account is None or not account["enabled"] or (snapshot.get("authStatus") != "ready" and not login_pending(snapshot, now)):
             return Decision(pinned, "manual-login-required", True)
         if snapshot.get("blockedUntil", 0) > now or state.provider_pauses.get(principal_key(pinned, snapshot), 0) > now:
             return Decision(pinned, "manual-provider-cooldown", True)
@@ -147,7 +169,7 @@ def decide(config, snapshots, state, now, excluded_profiles=(), excluded_princip
         return Decision(pinned, "manual", False, (pinned,))
 
     grouped = combined_usage(config, snapshots)
-    statuses, candidates, seen_principals = {}, [], set()
+    statuses, candidates, recent, seen_principals = {}, [], [], set()
     ranked = config.get("returnPolicy", "preferred") == "priority"
     order_key = (lambda a: (a["priority"], a["id"])) if ranked else (lambda a: (a["id"] != config["preferredAccount"], a["priority"], a["id"]))
     ordered = sorted(enabled, key=order_key)
@@ -158,6 +180,12 @@ def decide(config, snapshots, state, now, excluded_profiles=(), excluded_princip
         key = principal_key(account_id, snapshot)
         status = account_status(config, account, snapshot, grouped.get(key, {}), state, now)
         statuses[account_id] = status
+        if account_id == current and account_id not in excluded_profiles and login_pending(snapshot, now):
+            # Otherwise whichever account signs in first would take over after every restart.
+            held = account_status(config, account, {**snapshot, "authStatus": "ready"}, grouped.get(key, {}), state, now)
+            if held in ("ready", "usage-unknown"): return Decision(current, "login-syncing")
+        if status == "usage-unknown" and config.get("unknownUsagePolicy") == "hold-current" and account_id not in excluded_profiles \
+                and key not in excluded_principals and recently_available(config, account, grouped.get(key, {}), now): recent.append(account_id)
         if status != "ready" or account_id in excluded_profiles or key in excluded_principals or key in seen_principals:
             continue
         seen_principals.add(key)
@@ -189,6 +217,8 @@ def decide(config, snapshots, state, now, excluded_profiles=(), excluded_princip
     if candidates:
         candidate = candidates[0]
         return Decision(candidate, "preferred-ready" if candidate == preferred else "automatic-failover", False, choices)
+    # Better than refusing the request. If the quota is gone after all, the provider's 429 fails over again.
+    if recent: return Decision(recent[0], "automatic-failover", False, tuple(recent))
     values = set(statuses.values())
     reason = "all-at-threshold" if values & {"awaiting-reset", "threshold-reached"} else "no-valid-login" if values <= {"login-required", "disabled"} else "usage-unavailable"
     return Decision(current if current in accounts else preferred, reason, True)

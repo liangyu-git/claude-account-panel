@@ -51,7 +51,7 @@ The guide has a five-step progress rail, directional step transitions and visibl
 
 The panel is a non-detachable native popover on the display where you click its menu-bar icon. Escape, an outside click or another click on the icon dismisses it. It adapts to the display's menu bar, Dock and safe area. The first opening is placed before drawing; later openings retain native animation. The actual window and content viewport stay synchronized when data loads or dimensions change. Background monitoring and scheduling continue when you quit only the panel.
 
-Usage polling defaults to 120 seconds; provider response headers can update it sooner. UI polling reads the local cache every 3 seconds. It is not a provider push feed, and parallel devices or requests can briefly exceed a local threshold. Query cooldown does not mean inference quota is exhausted. Refreshing or waking a profile never bypasses query backoff.
+The panel checks usage every 2 minutes by default. **Rules → Check usage every** offers 2, 3, 5, 10, 15 or 30 minutes; other values from earlier versions become the next slower choice, and provider response headers can update usage sooner. The usage lookup has its own small budget, shared with Claude Code: about five lookups, then a refusal for about five minutes. After a refusal the panel doubles its interval, up to 5 minutes, and returns to your setting after 6 hours without another refusal. It looks again shortly after a quota reset. UI polling reads the local cache every 3 seconds. It is not a provider push feed, and parallel devices or requests can briefly exceed a local threshold. Query cooldown does not mean inference quota is exhausted. Refreshing or waking a profile never bypasses query backoff.
 
 ## Edit a wakeup schedule
 
@@ -80,8 +80,11 @@ window, with no provider pause. Polling/backoff and the return cooldown can dela
 selection past the displayed reset time. If you redeem a Claude reset voucher,
 the account becomes eligible as soon as a newer reading shows usage at or below
 the threshold minus the re-entry margin, even if the displayed reset time is
-unchanged. An unavailable rank is skipped; if none
-is eligible, the app reports the block instead of assuming unused capacity.
+unchanged. An unavailable rank is skipped. If the
+active account runs out and no other has a fresh reading, the app uses the highest
+rank whose last reading, at most 30 minutes old, was below every threshold. If none
+qualifies, it reports the block instead of assuming unused capacity. After a service
+restart, the selected account is kept for up to 30 seconds while its login is confirmed.
 
 Up to 256 requests can stream at once across all routed sessions, so many agents
 can run in parallel. Beyond that, new requests receive a retryable 503. Provider

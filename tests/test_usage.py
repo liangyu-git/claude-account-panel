@@ -1,11 +1,19 @@
 import unittest
 from email.message import Message
 
-from cap.usage import normalize_usage, header_observations, merge_observations, query_backoff, retry_after_seconds, window_state
+from cap.usage import normalize_usage, header_observations, merge_observations, next_query, query_backoff, query_spacing, retry_after_seconds, window_state
 from tests.support import config_with_accounts, window
 
 
 class UsageTests(unittest.TestCase):
+    def test_lookups_slow_down_after_a_refusal_and_look_again_at_a_reset(self):
+        self.assertEqual(query_spacing({}, 60, 100000), 60)
+        self.assertEqual(query_spacing({"querySpacing": 120, "limitedAt": 90000}, 60, 100000), 120)
+        self.assertEqual(query_spacing({"querySpacing": 120, "limitedAt": 90000}, 600, 100000), 600)
+        self.assertEqual(query_spacing({"querySpacing": 120, "limitedAt": 1000}, 60, 100000), 60)
+        for reset, expected in ((None, 1300), (900, 1300), (1200, 1205), (1010, 1060), (5000, 1300)):
+            self.assertEqual(next_query({"five_hour": {"resetsAt": reset}}, 300, 60, 1000), expected)
+
     def test_fieldless_error_is_not_zero_capacity(self):
         for value in ({}, {"error": "error"}, {"five_hour": {"utilization": True}}, {"five_hour": {"utilization": float("nan")}}, {"five_hour": {"utilization": -1}}):
             with self.subTest(value=value), self.assertRaises(ValueError): normalize_usage(value, 1000)

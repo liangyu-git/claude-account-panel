@@ -122,3 +122,23 @@ def query_backoff(headers, failures, poll_seconds, now=None):
     advertised = retry_after_seconds(headers.get("Retry-After", headers.get("retry-after")), now)
     local = min(1800, 300 * (2 ** min(max(0, failures - 1), 3)))
     return max(poll_seconds, local, advertised or 0)
+
+
+# The provider allows a handful of lookups, then refuses for five minutes. Claude Code shares that budget.
+MAX_SPACING = 300
+SPACING_MEMORY = 6 * 3600
+
+
+def query_spacing(snapshot, poll_seconds, now):
+    """Seconds between lookups: the configured interval, slower for a while after a refusal."""
+    if now - snapshot.get("limitedAt", 0) > SPACING_MEMORY: return poll_seconds
+    return max(poll_seconds, snapshot.get("querySpacing", 0))
+
+
+def next_query(usage, spacing, poll_seconds, now):
+    """Look again just after a reset instead of waiting out a longer interval."""
+    due = now + spacing
+    for name in BASE_WINDOWS:
+        reset = (usage.get(name) or {}).get("resetsAt")
+        if finite_number(reset) and reset > now: due = min(due, max(now + poll_seconds, reset + 5))
+    return due

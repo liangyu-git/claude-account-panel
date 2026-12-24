@@ -1,3 +1,21 @@
+# Unreleased
+
+- An account that has reset stays selected while idle. Previously the panel could switch
+  away and back for hours whenever its last usage reading was a few minutes old.
+- When the active account runs out, a spare account with a reading up to 30 minutes old can
+  take over. Previously requests could be refused although other accounts had quota.
+- The usage lookup interval is now a choice from 2 to 30 minutes. Faster saved values become
+  2 minutes. Lookups also slow down after a rate limit instead of hitting it repeatedly.
+- A service restart keeps the selected account while its login is confirmed.
+
+繁體中文：
+
+- 帳號重置後，閒置時會維持選用。先前只要用量讀數過期幾分鐘，就可能來回切換數小時。
+- 目前帳號用完時，可切到 30 分鐘內查過用量的備用帳號。先前即使其他帳號有額度，請求仍可能被拒絕。
+- 用量查詢間隔改為 2 到 30 分鐘的選項，原本更快的設定會改成 2 分鐘。被限流後也會自動放慢，
+  不再反覆觸發限流。
+- 服務重啟後，會先保留原本選用的帳號，等待登入確認。
+
 # Claude Account Panel 0.3.6 preview
 
 `brew upgrade` lets replies finish before it stops the service, instead of closing them

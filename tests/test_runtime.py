@@ -127,6 +127,41 @@ class RuntimeTests(RuntimeFixture):
         self.runtime.query("personal",force_auth=True)
         self.runtime.query("personal")
 
+    def test_rate_limited_lookups_settle_at_a_slower_interval(self):
+        self.assertEqual(self.runtime.config["pollSeconds"], 120)
+        for expected in (240, 300, 300):
+            self.now = self.runtime.snapshots["personal"]["nextFetchAt"]
+            self.runtime.usage_fetcher = lambda token: (429, {"Retry-After": "300"}, None)
+            self.runtime.query("personal"); self.assertEqual(self.runtime.snapshots["personal"]["nextFetchAt"], self.now + 300)
+            self.now += 300; self.runtime.usage_fetcher = lambda token: (200, {}, {"five_hour": None, "seven_day": None})
+            self.runtime.query("personal"); self.assertEqual(self.runtime.snapshots["personal"]["nextFetchAt"], self.now + expected)
+
+    def restart(self):
+        self.activate(); self.runtime.close(restore=False)
+        (self.directory / "auth-setup").rmdir()
+        self.runtime = Runtime(self.directory, "fake-claude", user_home=self.root, clock=lambda: self.now,
+            usage_fetcher=self.runtime.usage_fetcher, broker_factory=FakeBroker)
+
+    def test_restart_keeps_the_selected_account_until_its_login_is_confirmed(self):
+        self.restart()
+        self.assertEqual(self.runtime.select()[0]["id"], "personal")  # Nobody is confirmed yet; the request waits for this login.
+        self.runtime.acquire("work"); self.now += 5
+        self.assertEqual(self.runtime.public_state()["lastDecision"], "login-syncing")
+        self.assertEqual(self.runtime.select()[0]["id"], "personal")
+        self.runtime.acquire("personal")
+        self.assertEqual(self.runtime.public_state()["lastDecision"], "keep-current")
+
+    def test_restart_moves_on_when_the_selected_login_fails_or_hangs(self):
+        for hang in (False, True):
+            with self.subTest(hang=hang):
+                if hang: self.tearDown(); self.setUp()
+                self.restart(); self.runtime.acquire("work")
+                if hang: self.now += 31
+                else:
+                    self.runtime.broker.failures.add("personal")
+                    with self.assertRaises(AuthError): self.runtime.acquire("personal")
+                self.assertEqual(self.runtime.select()[0]["id"], "work")
+
     def test_startup_restores_extra_routes_from_a_config_commit_interruption(self):
         self.activate()
         orphan={"id":"orphan","configDir":str(self.root/"orphan")}

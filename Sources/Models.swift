@@ -162,6 +162,7 @@ func statusLabel(_ value: String, _ p: Preferences) -> String {
     case "profile-unavailable", "profile-cooldown": return p.text("Identity lookup cooling down", "身分查詢等待重試")
     case "higher-priority-ready": return p.text("Returned to a higher available rank", "已回到較前的可用順位")
     case "preferred-ready": return p.text("Preferred account is ready", "優先帳號已可使用")
+    case "login-syncing": return p.text("Confirming login after a restart", "重新啟動後確認登入中")
     case "automatic-failover": return p.text("Switched to available quota", "已切換到有額度的帳號")
     case "switch-cooldown": return p.text("Waiting for switch cooldown", "等待切換冷卻時間")
     case "manual": return p.text("Manually selected", "手動指定")

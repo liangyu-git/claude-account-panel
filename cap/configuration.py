@@ -10,6 +10,10 @@ import unicodedata
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 
+# Faster lookups exhaust the provider's small lookup budget, which Claude Code shares.
+POLL_CHOICES = (120, 180, 300, 600, 900, 1800)
+
+
 @dataclass(frozen=True)
 class Issue:
     field: str
@@ -78,6 +82,9 @@ def migrate_config(raw):
     result.update(source)
     if 'onboardingCompleted' not in source and source.get('accounts'): result['onboardingCompleted'] = True
     result["schemaVersion"] = 2
+    poll = result["pollSeconds"]
+    # Earlier versions accepted any 30-1800 seconds. Keep the closest interval that is not faster.
+    if type(poll) is int and 30 <= poll <= 1800: result["pollSeconds"] = next(option for option in POLL_CHOICES if option >= poll)
     result["preferences"] = {**default_preferences(), **source.get("preferences", {})} if isinstance(source.get("preferences", {}), dict) else source["preferences"]
     if isinstance(result["preferences"], dict) and isinstance(result["preferences"].get("notifications"), dict):
         result["preferences"]["notifications"] = {**default_preferences()["notifications"], **result["preferences"]["notifications"]}
@@ -120,7 +127,8 @@ def validate_config(raw, user_home=None):
     integer(config.get("port"), 0, 65535, "port")
     for field in ("thresholdFiveHour", "thresholdSevenDay"):
         integer(config.get(field), 1, 100, field)
-    integer(config.get("pollSeconds"), 30, 1800, "pollSeconds")
+    if type(config.get("pollSeconds")) is not int or config["pollSeconds"] not in POLL_CHOICES:
+        issues.append(Issue("pollSeconds", "choice", "Choose a usage lookup interval of 2, 3, 5, 10, 15, or 30 minutes."))
     freshness = config.get("usageFreshSeconds")
     if type(freshness) is not int or freshness != 0:
         integer(freshness, 30, 7200, "usageFreshSeconds")

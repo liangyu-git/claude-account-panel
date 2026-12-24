@@ -37,6 +37,12 @@ class ConfigurationTests(unittest.TestCase):
             config = config_with_accounts(); config[field] = False
             with self.subTest(field=field), self.assertRaises(ConfigurationError): validate_config(config)
 
+    def test_lookup_interval_is_a_choice_of_at_least_two_minutes(self):
+        for value, expected in ((30, 120), (60, 120), (120, 120), (121, 180), (240, 300), (601, 900), (1800, 1800)):
+            self.assertEqual(validate_config({**config_with_accounts(), "pollSeconds": value})[0]["pollSeconds"], expected)
+        for value in (0, 29, 1801, 120.0, "120", None):
+            with self.subTest(value=value), self.assertRaises(ConfigurationError): validate_config({**config_with_accounts(), "pollSeconds": value})
+
     def test_unknown_and_conflicting_rules_are_errors(self):
         mutations = [
             lambda c: c.update(fallbackPolicy="random-python-expression"),
