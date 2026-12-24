@@ -242,7 +242,9 @@ struct RulesView: View {
                         Text(p.text("Keep current verified login", "保留目前已確認登入")).tag("hold-current")
                         Text(p.text("Pause until usage is fresh", "暫停直到取得新用量")).tag("pause")
                     }
-                    Stepper(p.text("Usage polling: \(editor.value.poll)s", "用量查詢：每 \(editor.value.poll) 秒"), value: $editor.value.poll, in: 30...1800, step: 30)
+                    Picker(p.text("Check usage every", "用量查詢間隔"), selection: $editor.value.poll) {
+                        ForEach([120, 180, 300, 600, 900, 1800], id: \.self) { Text(p.text("\($0 / 60) minutes", "\($0 / 60) 分鐘")).tag($0) }
+                    }
                     Stepper(editor.value.freshness == 0 ? p.text("Freshness: automatic", "用量有效時間：自動") : p.text("Freshness: \(editor.value.freshness)s", "用量有效時間：\(editor.value.freshness) 秒"), value: $editor.value.freshness, in: 0...7200, step: 30)
                     Stepper(p.text("Safe failovers per request: \(editor.value.attempts)", "每個請求安全備援次數：\(editor.value.attempts)"), value: $editor.value.attempts, in: 0...4)
                     Stepper(p.text("Concurrent wakeups: \(editor.value.wakeups)", "同時喚醒數：\(editor.value.wakeups)"), value: $editor.value.wakeups, in: 1...4)
